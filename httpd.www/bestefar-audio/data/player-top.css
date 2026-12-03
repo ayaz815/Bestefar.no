@@ -1,0 +1,41 @@
+/* AudioQuiz player: the top yellow bar of the title screen (index.html) and
+   the question screens (screens/show.html), identical on both (client,
+   3 Dec 2026: "harmonize the tops").
+   Height = a 40 px row ("1. Melodi") + 2% of the width above and below. It
+   never shrinks: in the title screen's flex column it used to be squeezed
+   to 15-25 px. The safe area only matters when the player runs from the
+   home screen (status bar over the page); it is 0 in the browser. */
+.aq-top {
+  position: relative;
+  flex-shrink: 0;
+  padding-top: calc(2% + env(safe-area-inset-top, 0px));
+  padding-bottom: 2%;
+}
+
+/* ↑ top left: back to the quiz catalog (aqGoToCatalog in script.js). Same
+   50 px tap row as the melody-list icon top right, and like it above the
+   double-tap fullscreen strip (z 100, script.js setupDoubleTapListeners) and
+   the full-height previous/next tap zones (z-20). */
+.aq-catalog-btn {
+  position: absolute;
+  top: env(safe-area-inset-top, 0px);
+  left: 0;
+  z-index: 101;
+  display: flex;
+  align-items: center;
+  height: 50px;
+  padding: 0 12px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.aq-catalog-btn svg {
+  display: block;
+  width: 24px; /* a little smaller than the 28 px list icon */
+  height: 24px;
+  fill: none;
+  stroke: #000;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

@@ -1185,6 +1185,22 @@ function createInteractionZone(left, top, width, height, hoverText) {
 }
 
 // ---------------------- Navigation Functions -------------------------
+// ↑ button on the title and question screens: back to the quiz catalog on
+// bestefar.no (client, 3 Dec 2026). The screens run inside player.html's
+// iframe, so the TOP window has to go there, not just this frame.
+const AQ_CATALOG_URL = "/home/sporreleker";
+function aqGoToCatalog(event) {
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation(); // not a tap on the previous/next zones under it
+  }
+  try {
+    window.top.location.href = AQ_CATALOG_URL;
+  } catch {
+    window.location.href = AQ_CATALOG_URL;
+  }
+}
+
 // (Only one definition now — a duplicate simple version used to sit here
 // too; being declared before this one, it was harmless — this one always
 // won — but kept two definitions of the same function in one file, which is

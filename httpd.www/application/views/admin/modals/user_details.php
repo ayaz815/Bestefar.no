@@ -56,7 +56,8 @@ foreach($user_shows as $us){
 							</div>
 							<div class="row row_div">
 								<div class="col-md-4"> <b>Amplifier and speakers : </b></div>
-								<div class="col-md-8"><?= $user->amplifier_speakers; ?> </div>
+								<?php // Unknown (registered before 7 Nov 2026, or the column isn't on this database yet): show "-", never a PHP warning (client, 3 Dec 2026). ?>
+								<div class="col-md-8"><?= isset($user->amplifier_speakers) && $user->amplifier_speakers !== '' ? htmlspecialchars($user->amplifier_speakers, ENT_QUOTES, 'UTF-8') : '-'; ?> </div>
 							</div>
 							
 							<div class="row"> <div class="col-md-12"><br/> <h5><b>Contact Person</b></h5> </div> </div>

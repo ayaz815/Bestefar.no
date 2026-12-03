@@ -15,31 +15,36 @@ $show_slots = order_plans()['per_show']['shows'];
 		box-sizing: border-box !important;
 	}
 	.order-form .form-control[readonly]{ color: #000; cursor: default; }
-	.order-form h3{ margin: 10px 0 15px; }
+	/* Spacing tightened to match the registration form (client, 3 Dec 2026) */
+	.order-form h3{ margin: 10px 0 5px; }
 	.order-form .mg_btm{ margin-bottom: 15px; }
 	.order-form .lh{ padding-top: 5px; }
 	.order-form .order-plan{ display: block; font-weight: normal; margin-bottom: 8px; cursor: pointer; }
+	.order-form .order-plan:last-child{ margin-bottom: 0; }
 	.order-form .order-plan input{ transform: scale(1.3); margin: 0 10px 0 3px; }
 	.order-form .order-shows select{ margin-bottom: 8px; }
-	/* iPhone: a date field ignores width:100% and ran past the right edge (client 26 Nov 2026) */
-	.order-form input[type="date"]{ -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; }
-	.order-form input[type="date"]::-webkit-date-and-time-value{ text-align: left; }
+	/* iPhone: a date field ignores width:100% and ran past the right edge (client 26 Nov 2026).
+	   The date sits in the middle of the field, both ways (client 3 Dec 2026). */
+	.order-form input[type="date"]{ -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; text-align: center; line-height: 20px; }
+	.order-form input[type="date"]::-webkit-date-and-time-value{ text-align: center; margin: 0; line-height: 20px; }
 	.order-form .order-errors{ background: #fff; border-left: 4px solid #c00; padding: 8px 12px; margin-bottom: 15px; }
+	.order-form .order-submit{ padding-top: 15px; }
 	.order-form .order-btn{
 		border-radius: 100px !important;
-		padding: 4px 40px !important;
+		padding: 2px 40px !important;
 		border: 3px solid #d2e5f5 !important;
 		background-color: #95bfe3 !important;
 		color: #000 !important;
-		font-weight: 700 !important;
-		font-size: 18px !important;
+		font-family: agency_fbregular, 'Agency FB', sans-serif !important; /* same font as "Send inn" */
+		font-weight: normal !important;
+		font-size: 22px !important;
 		outline: 3px solid #95bfe3 !important;
 		cursor: pointer;
 	}
 	@media only screen and (max-width: 900px){
 		.order-form .mg_btm{ margin-bottom: 5px; }
-		.order-form .lh{ padding-top: 10px; }
-		.order-form .half{ margin-bottom: 5px; }
+		.order-form .lh{ padding-top: 0; }
+		.order-form .half{ margin-bottom: 0; }
 	}
 	@media(max-width: 1025px){
 		.elementor-16{ background-color: #FFC000; }
@@ -119,7 +124,7 @@ $show_slots = order_plans()['per_show']['shows'];
 										<div class="col-md-3 lh">Kommentar:</div>
 										<div class="col-md-9"><textarea class="form-control" name="comment" rows="3" maxlength="1000" placeholder="Valgfritt"><?= $e(isset($posted['comment']) ? $posted['comment'] : '') ?></textarea></div>
 									</div>
-									<div class="row mg_btm">
+									<div class="row mg_btm order-submit">
 										<div class="col-md-3"></div>
 										<div class="col-md-9"><button type="submit" class="order-btn">Bestill</button></div>
 									</div>

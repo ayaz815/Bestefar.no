@@ -196,7 +196,8 @@ test("every literal .html navigation target in screens/index/script resolves to 
 });
 test("no screen breaks out of the iframe (no top/parent navigation, no target=_top)", () => {
   for (const f of ["index.html", ...screens.map((s) => "data/screens/" + s), "data/script.js"]) {
-    const t = read(f);
+    // The one allowed exit: the ↑ button leaves the quiz for the catalog (client, 3 Dec 2026).
+    const t = read(f).replace(/\nfunction aqGoToCatalog\(event\) \{[\s\S]*?\n\}\n/, "\n");
     assert.doesNotMatch(t, /window\.(top|parent)\.location/, f);
     assert.doesNotMatch(t, /target=["']_(top|parent)["']/, f);
   }

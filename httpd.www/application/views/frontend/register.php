@@ -70,6 +70,8 @@
 		width: 170px  !important;
 		margin-left: -13px !important;
 	}
+	/* More room under "Send inn" inside the yellow box (client, 3 Dec 2026) */
+	#register_form{ padding-bottom: 20px; }
 	.register_btn2{
 		float: right !important;
 		border-radius: 100px !important;

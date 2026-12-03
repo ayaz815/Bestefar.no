@@ -58,8 +58,13 @@ test("no player still reads from the old open endpoints", () => {
   }
 });
 
-test("AudioQuiz pages load the new script version (28 Nov: screen shown only when complete), so browsers don't use the cached old one", () => {
-  for (const f of ["index.html", "data/screens/show.html", "data/screens/screen17.html", "data/screens/screen18.html"]) {
-    assert.match(read("bestefar-audio/" + f), /script\.js\?v=20261128"/, f);
-  }
+test("AudioQuiz pages all load the same, new script version, so browsers don't use a cached old one", () => {
+  // 20261128: screen shown only when complete; 20261203: catalog button (↑).
+  const versions = ["index.html", "data/screens/show.html", "data/screens/screen17.html", "data/screens/screen18.html"].map((f) => {
+    const v = read("bestefar-audio/" + f).match(/script\.js\?v=(\d{8})"/);
+    assert.ok(v, f);
+    return v[1];
+  });
+  assert.strictEqual(new Set(versions).size, 1, versions.join(", "));
+  assert.ok(Number(versions[0]) >= 20261203, versions[0]);
 });

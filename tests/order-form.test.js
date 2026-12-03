@@ -394,11 +394,11 @@ test("regression: pickers only for the 2-quiz plan, required there, hidden and o
   assert.strictEqual(off.shows.style.display, "none");
 });
 
-test("date field is as wide as the other fields on iPhone (no own width, text on the left)", () => {
+test("date field is as wide as the other fields on iPhone (no own width), date in the middle (client 3 Dec)", () => {
   const view = read("views/frontend/bestilling.php");
   const rule = view.match(/\.order-form input\[type="date"\]\{([^}]*)\}/);
   assert.ok(rule, "date field rule");
   for (const d of ["-webkit-appearance: none", "display: block", "width: 100%", "min-width: 0", "max-width: 100%"]) assert.ok(rule[1].includes(d), d);
-  assert.match(view, /input\[type="date"\]::-webkit-date-and-time-value\{ text-align: left; \}/);
+  assert.match(view, /input\[type="date"\]::-webkit-date-and-time-value\{ text-align: center;/);
   assert.match(renderForm(formVars()), /<input type="date" class="form-control" name="start_date" min="\d{4}-\d{2}-\d{2}"/, "regression: same field, earliest date today");
 });
