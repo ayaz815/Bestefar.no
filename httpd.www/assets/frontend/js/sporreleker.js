@@ -1,5 +1,5 @@
 // Quiz types that have a PDF, and the api.bestefar.no route segment serving it.
-var QUIZ_PDF_PATH = {AudioQuiz: 'forms', BildeQuiz: 'image-quiz', BilderMusikk: 'image-music', TekstQuiz: 'crossword'};
+var QUIZ_PDF_PATH = {AudioQuiz: 'forms', VanligQuiz: 'plain-quiz', BildeQuiz: 'image-quiz', BilderMusikk: 'image-music', TekstQuiz: 'crossword'};
 function quizPdfUrl(category, id){
 	return 'https://api.bestefar.no/api/' + QUIZ_PDF_PATH[category] + '/pdf/' + encodeURIComponent(id);
 }
@@ -33,6 +33,7 @@ function initQuizCatalogInteractions(){
 			// Only quiz types with a player and/or a PDF get the popup.
 			var playerUrls = {
 				AudioQuiz: 'https://bestefar.no/bestefar-audio/index.html?screen=1&show={id}&autostart=1',
+				VanligQuiz: 'https://bestefar.no/bestefar-plain/index.html?show={id}',
 				BildeQuiz: 'https://bestefar.no/bestefar-image/index.html?show={id}',
 				BilderMusikk: 'https://bestefar.no/bestefar-imagemusic/index.html?show={id}'
 			};

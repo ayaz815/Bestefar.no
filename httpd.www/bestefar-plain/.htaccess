@@ -1,0 +1,8 @@
+# Vanlig Quiz player: always revalidate the page and script with the server
+# (cheap 304 when unchanged), like bestefar-audio/.htaccess. Without this the
+# host sends no cache headers and browsers keep an old copy after an upload.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>

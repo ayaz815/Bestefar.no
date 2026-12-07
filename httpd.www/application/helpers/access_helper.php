@@ -42,7 +42,7 @@ if (!function_exists('access_can_open')) {
 			return access_decision(false, 'login_required');
 		}
 		$type = isset($quiz['type']) ? $quiz['type'] : '';
-		if (!in_array($type, array('audio', 'image', 'imagemusic'), true)) {
+		if (!in_array($type, array('audio', 'image', 'imagemusic', 'plain'), true)) {
 			return access_decision(false, 'unknown_type'); // e.g. crossword: postponed
 		}
 		$tier = !empty($quiz['tier']) ? $quiz['tier'] : 'restricted';
@@ -95,7 +95,9 @@ if (!function_exists('access_can_open')) {
 			if (!empty($user['access_end']) && new DateTime($user['access_end']) < $now) {
 				return access_decision(false, 'expired');
 			}
-			if ($plan === 'all_shows' || $type === 'audio') {
+			// C2 "Audio Quiz og Tekst Quiz": AudioQuiz + the plain-text Vanlig Quiz
+			// (client 25 Nov 2026: "this has been the meaning all the way").
+			if ($plan === 'all_shows' || $type === 'audio' || $type === 'plain') {
 				return access_decision(true, 'paid_plan');
 			}
 			return access_decision(false, 'plan_excludes_type');
@@ -172,6 +174,7 @@ if (!function_exists('access_customer_fields')) {
 			'allow_audio'        => $flag('allow_audio'),
 			'allow_image'        => $flag('allow_image'),
 			'allow_imagemusic'   => $flag('allow_imagemusic'),
+			'allow_plain'        => $flag('allow_plain'),
 			'allow_demo'         => $flag('allow_demo'),
 		);
 	}
@@ -183,7 +186,7 @@ if (!function_exists('access_customer_fields')) {
 if (!function_exists('access_new_grant')) {
 	function access_new_grant($users_id, $show, $days) {
 		$parts = explode(':', (string) $show, 2);
-		if (count($parts) !== 2 || !in_array($parts[0], array('audio', 'image', 'imagemusic'), true) || !preg_match('/^[a-f0-9]{24}$/i', $parts[1])) {
+		if (count($parts) !== 2 || !in_array($parts[0], array('audio', 'image', 'imagemusic', 'plain'), true) || !preg_match('/^[a-f0-9]{24}$/i', $parts[1])) {
 			return null;
 		}
 		$days = (string) $days === '' ? null : (int) $days;

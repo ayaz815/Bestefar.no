@@ -15,7 +15,7 @@ const ID = "68c93334e1e8359caede34c3";
 test("form fields: valid values are kept", () => {
   assert.deepStrictEqual(fn("access_customer_fields", { client_type: "paid", plan: "all_shows", payment_registered: "1", access_start: "2026-11-01", access_end: "2027-10-31", allow_audio: "1", allow_demo: "1" }), {
     client_type: "paid", plan: "all_shows", payment_registered: 1, access_start: "2026-11-01 00:00:00", access_end: "2027-10-31 23:59:59",
-    allow_audio: 1, allow_image: 0, allow_imagemusic: 0, allow_demo: 1,
+    allow_audio: 1, allow_image: 0, allow_imagemusic: 0, allow_plain: 0, allow_demo: 1,
   });
 });
 
@@ -67,7 +67,7 @@ test("customer list shows type, plan and state in one line", () => {
   assert.strictEqual(s({ client_type: "full" }), "Full");
   assert.strictEqual(s({ client_type: "paid", plan: "all_shows", payment_registered: 1, access_end: "2099-01-01" }), "Paid · All shows");
   assert.strictEqual(s({ client_type: "paid", plan: "per_show", payment_registered: 0 }), "Paid · Per show · not paid");
-  assert.strictEqual(s({ client_type: "paid", plan: "audio_simple", payment_registered: 1, access_end: "2026-01-01" }), "Paid · AudioQuiz + simple · Utgått");
+  assert.strictEqual(s({ client_type: "paid", plan: "audio_simple", payment_registered: 1, access_end: "2026-01-01" }), "Paid · AudioQuiz + Vanlig Quiz · Utgått");
 });
 
 // ── the form section ─────────────────────────────────────────────────────────

@@ -10,6 +10,7 @@ class Access_model extends CI_Model {
 	// TekstQuiz (crosswords) is left out on purpose: postponed by the client.
 	const QUIZ_TYPES = array(
 		'AudioQuiz'    => 'audio',
+		'VanligQuiz'   => 'plain',
 		'BildeQuiz'    => 'image',
 		'BilderMusikk' => 'imagemusic',
 	);
@@ -18,6 +19,7 @@ class Access_model extends CI_Model {
 		'audio'      => 'https://bestefar.no/bestefar-audio/index.html?screen=1&show=%s&autostart=1',
 		'image'      => 'https://bestefar.no/bestefar-image/index.html?show=%s',
 		'imagemusic' => 'https://bestefar.no/bestefar-imagemusic/index.html?show=%s',
+		'plain'      => 'https://bestefar.no/bestefar-plain/index.html?show=%s',
 	);
 
 	// Key-checked PDF route on the backend (see backend routes/playRoutes.js).
@@ -115,7 +117,13 @@ class Access_model extends CI_Model {
 		if ($users_id < 1 || !$this->columns_ready()) {
 			return false;
 		}
-		$this->db->where('users_id', $users_id)->update('users', access_customer_fields($fields));
+		$values = access_customer_fields($fields);
+		// The Vanlig Quiz tick needs database/migrations/2026-12-07_plain_quiz_up.sql;
+		// until it has run, everything else still saves.
+		if (!$this->db->field_exists('allow_plain', 'users')) {
+			unset($values['allow_plain']);
+		}
+		$this->db->where('users_id', $users_id)->update('users', $values);
 
 		$remove = array_filter(array_map('intval', (array) $remove_grant_ids));
 		if ($remove) {
@@ -132,7 +140,7 @@ class Access_model extends CI_Model {
 	// One line for the customer list, e.g. "Paid · All shows" or "Paid · Utgått".
 	public static function summary($user) {
 		$types = array('test' => 'Test', 'full' => 'Full', 'paid' => 'Paid');
-		$plans = array('per_show' => 'Per show', 'audio_simple' => 'AudioQuiz + simple', 'all_shows' => 'All shows');
+		$plans = array('per_show' => 'Per show', 'audio_simple' => 'AudioQuiz + Vanlig Quiz', 'all_shows' => 'All shows');
 		if (empty($user['client_type']) || !isset($types[$user['client_type']])) {
 			return 'Not set';
 		}

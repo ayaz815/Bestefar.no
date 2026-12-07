@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Vanlig Quiz - Bestefar.no</title>
+    <!-- Vanlig Quiz (PlainQuiz) player, client 3 Dec 2026. Same look as the
+         AudioQuiz player (yellow bars, black middle, Agency font, ↑ to the
+         catalog top left, question list top right), but one page: text only,
+         so there is nothing to load between questions. Logic: data/plain.js. -->
+    <style>
+      @font-face { font-family: "AgencyR"; src: url("./data/fonts/AGENCYR.TTF") format("truetype"); font-display: swap; }
+      @font-face { font-family: "AgencyB"; src: url("./data/fonts/AGENCYB.TTF") format("truetype"); font-display: swap; }
+      :root { --yellow: #ffc000; --box: #1c1c1c; }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; } /* also for the flex bars and buttons below */
+      html, body { margin: 0; height: 100%; }
+      body { background: var(--yellow); font-family: Arial, Helvetica, sans-serif; -webkit-text-size-adjust: 100%; }
+      button { font: inherit; }
+
+      .pq-app {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: 900px;
+        height: 100vh;
+        height: 100svh; /* the visible height on phones (no jump when the address bar moves) */
+        margin: 0 auto;
+        background: #000;
+        color: #fff;
+        overflow: hidden;
+      }
+
+      /* Top bar: same as the AudioQuiz player's (40 px row + 2% above and below). */
+      .pq-top {
+        position: relative;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 40px;
+        padding: calc(2% + env(safe-area-inset-top, 0px)) 56px 2%;
+        background: var(--yellow);
+        color: #000;
+        font-family: "AgencyB", "AgencyR", sans-serif;
+        font-size: 28px;
+        line-height: 40px;
+        text-align: center;
+      }
+      .pq-top-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pq-icon-btn {
+        position: absolute;
+        top: env(safe-area-inset-top, 0px);
+        bottom: 0;
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        background: transparent;
+        border: 0;
+        cursor: pointer;
+      }
+      .pq-icon-btn.left { left: 0; }
+      .pq-icon-btn.right { right: 0; }
+      .pq-icon-btn svg { width: 24px; height: 24px; fill: none; stroke: #000; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+      .pq-icon-btn img { width: 28px; height: 28px; display: block; }
+
+      .pq-main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 5% 5% 4%; }
+      .pq-screen { display: none; }
+      .pq-screen.active { display: flex; flex-direction: column; min-height: 100%; }
+
+      /* Title screen */
+      #pq-title { align-items: center; text-align: center; justify-content: space-between; gap: 4%; }
+      .pq-logo-icon { width: 26%; max-width: 150px; height: auto; }
+      .pq-logo-text { width: 90%; max-width: 560px; height: auto; }
+      .pq-quiz-name { font-family: "AgencyR", sans-serif; font-size: 34px; line-height: 1.15; color: var(--yellow); margin: 0; overflow-wrap: anywhere; }
+      .pq-quiz-info { font-size: 16px; line-height: 1.4; color: #ddd; margin: 0; max-width: 34em; overflow-wrap: anywhere; }
+      .pq-start {
+        min-width: 60%;
+        padding: 12px 24px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--yellow);
+        color: #000;
+        font-family: "AgencyB", "AgencyR", sans-serif;
+        font-size: 30px;
+        cursor: pointer;
+      }
+
+      /* Question screen */
+      #pq-question { gap: 16px; }
+      .pq-box { background: var(--box); border-radius: 12px; padding: 18px 16px; }
+      .pq-label { font-family: "AgencyR", sans-serif; font-size: 18px; color: var(--yellow); margin: 0 0 6px; letter-spacing: .5px; }
+      .pq-question-text { font-size: 24px; line-height: 1.35; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .pq-answer-text { font-size: 22px; line-height: 1.35; margin: 0; color: var(--yellow); white-space: pre-wrap; overflow-wrap: anywhere; }
+      .pq-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+      .pq-btn {
+        flex: 1 1 0;
+        min-width: 130px;
+        padding: 12px 14px;
+        border: 2px solid var(--yellow);
+        border-radius: 12px;
+        background: transparent;
+        color: var(--yellow);
+        font-family: "AgencyB", "AgencyR", sans-serif;
+        font-size: 22px;
+        cursor: pointer;
+      }
+      .pq-btn.solid { background: var(--yellow); color: #000; }
+
+      /* Question list */
+      .pq-list { list-style: none; margin: 0; padding: 0; }
+      .pq-list button {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+        padding: 12px 6px;
+        border: 0;
+        border-bottom: 1px solid #333;
+        background: transparent;
+        color: #fff;
+        font-size: 17px;
+        line-height: 1.3;
+        text-align: left;
+        cursor: pointer;
+      }
+      .pq-list button.current { color: var(--yellow); }
+      .pq-list .n { flex: 0 0 2.2em; font-weight: bold; color: var(--yellow); }
+
+      /* End screen */
+      #pq-end { align-items: center; justify-content: center; text-align: center; gap: 20px; }
+      .pq-end-text { font-family: "AgencyR", sans-serif; font-size: 40px; color: var(--yellow); margin: 0; }
+      #pq-end .pq-btn { flex: none; min-width: 60%; } /* a column here: do not stretch to the full height */
+
+      .pq-message { margin: auto; max-width: 30em; text-align: center; font-size: 18px; line-height: 1.5; color: #ddd; }
+
+      /* Bottom bar: previous / next, like the arrows in the AudioQuiz player. */
+      .pq-bottom {
+        flex-shrink: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 52px;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+        background: var(--yellow);
+      }
+      .pq-nav {
+        min-width: 110px;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: 10px;
+        background: #000;
+        color: var(--yellow);
+        font-family: "AgencyB", "AgencyR", sans-serif;
+        font-size: 22px;
+        cursor: pointer;
+      }
+      .pq-nav:disabled { visibility: hidden; }
+      .pq-count { font-family: "AgencyR", sans-serif; font-size: 20px; color: #000; }
+
+      /* QuizMaster notes ("Nyttig å vite") */
+      .pq-notes {
+        position: absolute;
+        inset: 0;
+        z-index: 50;
+        display: none;
+        flex-direction: column;
+        background: rgba(0, 0, 0, .85);
+        padding: calc(4% + env(safe-area-inset-top, 0px)) 4% calc(4% + env(safe-area-inset-bottom, 0px));
+      }
+      .pq-notes.open { display: flex; }
+      .pq-notes-card { position: relative; flex: 1; overflow-y: auto; background: #fff; color: #111; border-radius: 12px; padding: 44px 18px 18px; font-size: 17px; line-height: 1.5; }
+      .pq-notes-card img { max-width: 100%; height: auto; }
+      .pq-notes-close { position: absolute; top: 6px; right: 8px; border: 0; background: transparent; font-size: 30px; line-height: 1; cursor: pointer; color: #111; }
+      .pq-notes-title { position: absolute; top: 12px; left: 18px; margin: 0; font-family: "AgencyB", "AgencyR", sans-serif; font-size: 22px; }
+
+      @media (min-width: 700px) {
+        .pq-question-text { font-size: 32px; }
+        .pq-answer-text { font-size: 28px; }
+        .pq-quiz-name { font-size: 44px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="pq-app" id="pq-app">
+      <div class="pq-top">
+        <button type="button" class="pq-icon-btn left" id="pq-catalog" aria-label="Til quiz-katalogen" title="Til quiz-katalogen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h14M12 21V9M6.5 14.5 12 9l5.5 5.5" /></svg>
+        </button>
+        <span class="pq-top-title" id="pq-top-title">Vanlig Quiz</span>
+        <button type="button" class="pq-icon-btn right" id="pq-list-btn" aria-label="Alle spørsmål" title="Alle spørsmål" hidden>
+          <img src="./data/assets/list-icon.png" alt="" />
+        </button>
+      </div>
+
+      <main class="pq-main" id="pq-main">
+        <section class="pq-screen active" id="pq-loading">
+          <p class="pq-message" id="pq-message">Laster quiz ...</p>
+        </section>
+
+        <section class="pq-screen" id="pq-title">
+          <img class="pq-logo-icon" src="./data/assets/plainquiz.png" alt="Vanlig Quiz" />
+          <img class="pq-logo-text" src="./data/assets/logo.jpg" alt="Bestefar.no" />
+          <h1 class="pq-quiz-name" id="pq-quiz-name"></h1>
+          <p class="pq-quiz-info" id="pq-quiz-info"></p>
+          <button type="button" class="pq-start" id="pq-start">Start</button>
+        </section>
+
+        <section class="pq-screen" id="pq-question">
+          <div class="pq-box">
+            <p class="pq-label">Spørsmål</p>
+            <p class="pq-question-text" id="pq-question-text"></p>
+          </div>
+          <div class="pq-box" id="pq-answer-box" hidden>
+            <p class="pq-label">Svar</p>
+            <p class="pq-answer-text" id="pq-answer-text"></p>
+          </div>
+          <div class="pq-actions">
+            <button type="button" class="pq-btn solid" id="pq-show-answer">Vis svar</button>
+            <button type="button" class="pq-btn" id="pq-show-notes">Nyttig å vite</button>
+          </div>
+        </section>
+
+        <section class="pq-screen" id="pq-list">
+          <ul class="pq-list" id="pq-list-items"></ul>
+        </section>
+
+        <section class="pq-screen" id="pq-end">
+          <p class="pq-end-text">Takk for nå!</p>
+          <button type="button" class="pq-start" id="pq-restart">Til start</button>
+          <button type="button" class="pq-btn" id="pq-end-catalog">Til quiz-katalogen</button>
+        </section>
+      </main>
+
+      <div class="pq-bottom" id="pq-bottom" hidden>
+        <button type="button" class="pq-nav" id="pq-prev">‹ Forrige</button>
+        <span class="pq-count" id="pq-count"></span>
+        <button type="button" class="pq-nav" id="pq-next">Neste ›</button>
+      </div>
+
+      <div class="pq-notes" id="pq-notes" role="dialog" aria-modal="true" aria-labelledby="pq-notes-title">
+        <div class="pq-notes-card">
+          <p class="pq-notes-title" id="pq-notes-title">Nyttig å vite</p>
+          <button type="button" class="pq-notes-close" id="pq-notes-close" aria-label="Lukk">×</button>
+          <div id="pq-notes-body"></div>
+        </div>
+      </div>
+    </div>
+    <script src="./data/plain.js?v=20261207"></script>
+  </body>
+</html>

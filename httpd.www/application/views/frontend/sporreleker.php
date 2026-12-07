@@ -12,6 +12,7 @@
 				<div class="quiz-filter-menu">
 					<a href="<?php echo base_url('home/sporreleker'); ?>" class="<?php echo $quiz_type=='' ? 'active' : ''; ?>">Alle</a>
 					<a href="<?php echo base_url('home/sporreleker?type=AudioQuiz'); ?>" class="<?php echo $quiz_type=='AudioQuiz' ? 'active' : ''; ?>">AudioQuiz</a>
+					<a href="<?php echo base_url('home/sporreleker?type=VanligQuiz'); ?>" class="<?php echo $quiz_type=='VanligQuiz' ? 'active' : ''; ?>">VanligQuiz</a>
 					<a href="<?php echo base_url('home/sporreleker?type=BildeQuiz'); ?>" class="<?php echo $quiz_type=='BildeQuiz' ? 'active' : ''; ?>">BildeQuiz</a>
 					<a href="<?php echo base_url('home/sporreleker?type=TekstQuiz'); ?>" class="<?php echo $quiz_type=='TekstQuiz' ? 'active' : ''; ?>">TekstQuiz</a>
 					<a href="<?php echo base_url('home/sporreleker?type=BilderMusikk'); ?>" class="<?php echo $quiz_type=='BilderMusikk' ? 'active' : ''; ?>">BilderMusikk</a>
@@ -89,7 +90,7 @@
 								</span>
 								<?php }else{ ?>
 								<?php
-									$pdf_paths = array('AudioQuiz' => 'forms', 'BildeQuiz' => 'image-quiz', 'BilderMusikk' => 'image-music', 'TekstQuiz' => 'crossword');
+									$pdf_paths = array('AudioQuiz' => 'forms', 'VanligQuiz' => 'plain-quiz', 'BildeQuiz' => 'image-quiz', 'BilderMusikk' => 'image-music', 'TekstQuiz' => 'crossword');
 								?>
 								<?php if(isset($pdf_paths[$quiz['quiz_type']])){ ?>
 								<a class="quiz-pdf" href="<?php echo isset($quiz['open_url']) ? htmlspecialchars($quiz['open_url'].'?pdf=1') : 'https://api.bestefar.no/api/'.$pdf_paths[$quiz['quiz_type']].'/pdf/'.urlencode($quiz['external_id']); ?>" target="_blank" rel="noopener" title="Skriv ut quiz">
@@ -105,6 +106,7 @@
 								<?php
 									$player_urls = array(
 										'AudioQuiz'    => 'https://bestefar.no/bestefar-audio/index.html?screen=1&show=%s&autostart=1',
+										'VanligQuiz'   => 'https://bestefar.no/bestefar-plain/index.html?show=%s',
 										'BildeQuiz'    => 'https://bestefar.no/bestefar-image/index.html?show=%s',
 										'BilderMusikk' => 'https://bestefar.no/bestefar-imagemusic/index.html?show=%s',
 									);

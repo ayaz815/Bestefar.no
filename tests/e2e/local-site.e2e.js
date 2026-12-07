@@ -95,9 +95,11 @@ async function catalogRows(browser) {
     return b;
   }
   const iso = (days) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
-  const expectRows = (rows, want) => {
+  // Shows tagged Demo on live (e.g. "Elvis Presley" since Dec 2026) open only with the
+  // Demo tick or Full access (the rule, Module 2); every other customer sees them locked.
+  const expectRows = (rows, want, { demoOpen = false } = {}) => {
     const wrong = rows.filter((r) => r.category !== "TekstQuiz").map((r) => {
-      const expected = tiers[r.id] === "registered" ? "open" : want(r);
+      const expected = tiers[r.id] === "registered" ? "open" : tiers[r.id] === "demo" && !demoOpen ? "Låst" : want(r);
       return r.state === expected ? null : `${r.category} ${r.id}: got ${r.state}, expected ${expected}`;
     }).filter(Boolean);
     assert.deepStrictEqual(wrong, []);
@@ -129,7 +131,7 @@ async function catalogRows(browser) {
     const full = await register("full");
     await adminSets(full, { access: { client_type: "full" } });
     await check("B. full customer (admin: approved, Paid, type full): every show open", async () => {
-      expectRows((await catalogRows(await loginAs(full))).rows, () => "open");
+      expectRows((await catalogRows(await loginAs(full))).rows, () => "open", { demoOpen: true });
     });
 
     const testAudio = await register("test-audio");
@@ -140,7 +142,7 @@ async function catalogRows(browser) {
     });
     await check("A. Start on a locked picture quiz: refused, back to the catalog with the message", async () => {
       const { rows } = await catalogRows(testBrowser);
-      const locked = rows.find((r) => r.state === "Låst");
+      const locked = rows.find((r) => r.state === "Låst" && tiers[r.id] !== "demo"); // a demo show says demo_not_allowed
       const r = await testBrowser.go(`/home/open_quiz/${TYPE[locked.category]}/${locked.id}`);
       assert.match(r.location || "", /home\/sporreleker\?access=not_allowed/);
       const back = await testBrowser.go("/home/sporreleker?access=not_allowed");

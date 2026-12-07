@@ -31,7 +31,7 @@ foreach ($show_choices as $choice) { $show_names[$choice['value']] = $choice['la
 			<select class="form-control" name="access[plan]">
 				<option value="">-</option>
 				<option value="per_show" <?= $selected('plan', 'per_show') ?>>Pay per show (picked shows, 3 days)</option>
-				<option value="audio_simple" <?= $selected('plan', 'audio_simple') ?>>AudioQuiz + simple quizzes (annual)</option>
+				<option value="audio_simple" <?= $selected('plan', 'audio_simple') ?>>AudioQuiz + Vanlig Quiz (annual)</option>
 				<option value="all_shows" <?= $selected('plan', 'all_shows') ?>>All shows (annual)</option>
 			</select>
 			<label style="margin-top:8px;font-weight:normal"><input type="checkbox" name="access[payment_registered]" value="1" <?= $checked('payment_registered') ?>> Payment registered</label>
@@ -51,6 +51,7 @@ foreach ($show_choices as $choice) { $show_names[$choice['value']] = $choice['la
 		<div class="col-md-4"><b>Allow to open:</b></div>
 		<div class="col-md-8">
 			<label style="font-weight:normal;margin-right:12px"><input type="checkbox" name="access[allow_audio]" value="1" <?= $checked('allow_audio') ?>> AudioQuiz</label>
+			<label style="font-weight:normal;margin-right:12px"><input type="checkbox" name="access[allow_plain]" value="1" <?= $checked('allow_plain') ?>> Vanlig Quiz</label>
 			<label style="font-weight:normal;margin-right:12px"><input type="checkbox" name="access[allow_image]" value="1" <?= $checked('allow_image') ?>> BildeQuiz</label>
 			<label style="font-weight:normal;margin-right:12px"><input type="checkbox" name="access[allow_imagemusic]" value="1" <?= $checked('allow_imagemusic') ?>> BilderMusikk</label>
 			<label style="font-weight:normal"><input type="checkbox" name="access[allow_demo]" value="1" <?= $checked('allow_demo') ?>> Demo shows</label>

@@ -32,7 +32,8 @@ class FakeDb {
 	function update($table, $data) { $this->updates[] = array('table' => $table, 'where' => $this->where, 'data' => $data); $this->where = array(); return true; }
 	function delete($table) { $this->deletes[] = array('table' => $table, 'where' => $this->where); $this->where = array(); return true; }
 	function insert($table, $data) { $this->inserts[] = array('table' => $table, 'data' => $data); return true; }
-	function field_exists($field, $table) { return $this->ready; }
+	public $missing = array(); // columns not added yet, e.g. allow_plain before its SQL
+	function field_exists($field, $table) { return $this->ready && !in_array($field, $this->missing, true); }
 	function table_exists($table) { return $this->ready; }
 }
 class FakeLoader {
@@ -78,6 +79,7 @@ if ($action === 'annotate') {
 	echo json_encode(array('decision' => $d, 'updates' => $db->updates));
 } elseif ($action === 'save_customer') {
 	$db->ready = !isset($in['ready']) || $in['ready'];
+	$db->missing = isset($in['missing_fields']) ? $in['missing_fields'] : array();
 	$ok = $model->save_customer_access($in['users_id'], $in['fields'], $in['remove'], $in['add_show'], $in['add_days']);
 	echo json_encode(array('ok' => $ok, 'updates' => $db->updates, 'deletes' => $db->deletes, 'inserts' => $db->inserts));
 } elseif ($action === 'fn') {

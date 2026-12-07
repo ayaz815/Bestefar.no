@@ -1003,6 +1003,23 @@
 			}, $shows);
 		}
 
+		// Vanlig Quiz (PlainQuiz, client 3 Dec 2026): text-only questions from the generator.
+		private function fetch_plain_quizzes(){
+			$data = $this->fetch_json($this->quiz_api_base.'/plain-quiz/get-all-plain-quizzes');
+			$shows = ($data && isset($data['shows'])) ? $this->only_public($data['shows']) : array();
+			return array_map(function($show){
+				return array(
+					'quiz_type'      => 'VanligQuiz',
+					'external_id'    => $show['id'],
+					'name'           => isset($show['quizName']) ? $show['quizName'] : '',
+					'question_count' => self::catalog_question_count($show, 'quizForms'),
+					'date'           => isset($show['createdAt']) ? $show['createdAt'] : '',
+					'info'           => isset($show['quizInfo']) ? trim($show['quizInfo']) : '',
+					'tier'           => $this->access_tier($show),
+				);
+			}, $shows);
+		}
+
 		// Standing in for TekstQuiz until a real text-quiz source exists.
 		private function fetch_text_quizzes(){
 			$data = $this->fetch_json($this->quiz_api_base.'/crossword/all');
@@ -1062,10 +1079,11 @@
 
 		// Catalog listing for the public "Spørreleker" page: sortable by date, name,
 		// category or question count, optionally filtered to one quiz_type
-		// ('AudioQuiz', 'BildeQuiz', 'TekstQuiz', 'BilderMusikk').
+		// ('AudioQuiz', 'VanligQuiz', 'BildeQuiz', 'TekstQuiz', 'BilderMusikk').
 		function get_quizzes_catalog($quiz_type = '', $sort = '', $dir = 'desc'){
 			$fetchers = array(
 				'AudioQuiz'    => 'fetch_audio_quizzes',
+				'VanligQuiz'   => 'fetch_plain_quizzes',
 				'BildeQuiz'    => 'fetch_image_quizzes',
 				'BilderMusikk' => 'fetch_image_music_quizzes',
 				'TekstQuiz'    => 'fetch_text_quizzes',

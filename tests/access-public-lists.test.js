@@ -32,8 +32,8 @@ test("Music Type: trimmed list (musicType) and full list (first screen) give the
   assert.strictEqual(call("catalog_music_type", {}), "");
 });
 
-test("all three list readers use the shared count helper", () => {
+test("all four list readers use the shared count helper (AudioQuiz, VanligQuiz, BildeQuiz, BilderMusikk)", () => {
   const src = fs.readFileSync(model, "utf8");
-  assert.strictEqual((src.match(/self::catalog_question_count\(\$show, '(quizForms|screens)'\)/g) || []).length, 3);
+  assert.strictEqual((src.match(/self::catalog_question_count\(\$show, '(quizForms|screens)'\)/g) || []).length, 4);
   assert.match(src, /\$raw_music_type = self::catalog_music_type\(\$show\);/);
 });
