@@ -1,5 +1,5 @@
 // Quiz types that have a PDF, and the api.bestefar.no route segment serving it.
-var QUIZ_PDF_PATH = {AudioQuiz: 'forms', VanligQuiz: 'plain-quiz', BildeQuiz: 'image-quiz', BilderMusikk: 'image-music', TekstQuiz: 'crossword'};
+var QUIZ_PDF_PATH = {AudioQuiz: 'forms', VanligQuiz: 'plain-quiz', BildeQuiz: 'image-quiz', BilderMusikk: 'image-music', Kryssord: 'crossword'};
 function quizPdfUrl(category, id){
 	return 'https://api.bestefar.no/api/' + QUIZ_PDF_PATH[category] + '/pdf/' + encodeURIComponent(id);
 }

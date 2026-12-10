@@ -1,4 +1,4 @@
-// Vanlig Quiz (PlainQuiz) player, client 3 Dec 2026.
+// Vanlig Quiz (PlainQuiz) player, client 3 Dec 2026; AudioQuiz layout 10 Dec 2026.
 //   index.html?show=<id>[&key=<play key>]
 // The show comes from the backend's key-checked read route (/api/play/plain/<id>),
 // or, for the generator's Preview, from localStorage "pq_preview_json" (same site,
@@ -74,14 +74,19 @@
     }
   }
 
-  // Resolves to { quizName, quizInfo, questions }; rejects with an Error whose .code
+  // Resolves to { quizName, quizInfo, quizAuthor, questions }; rejects with an Error whose .code
   // is "no_show", "locked", "not_found" or "network".
   function loadQuiz(opts) {
     var showId = opts.showId;
     var fail = function (code) { var e = new Error(code); e.code = code; return e; };
     if (!showId) return Promise.reject(fail("no_show"));
     var toQuiz = function (data) {
-      return { quizName: String(data.quizName || "").trim(), quizInfo: String(data.quizInfo || "").trim(), questions: questionsFrom(data) };
+      return {
+        quizName: String(data.quizName || "").trim(),
+        quizInfo: String(data.quizInfo || "").trim(),
+        quizAuthor: String(data.quizAuthor || "").trim(), // "Forfatter" under the answer
+        questions: questionsFrom(data),
+      };
     };
     var preview = previewShow(opts.localStorage, showId);
     if (preview) return Promise.resolve(toQuiz(preview));
@@ -106,6 +111,30 @@
     empty: "Denne quizen har ingen spørsmål ennå.",
   };
 
+  // Top bar title per screen (the AudioQuiz shows "1. Melodi"; here "1. Spørsmål").
+  function topTitle(view, q) {
+    if (view === "question" && q) return q.n + ". Spørsmål";
+    if (view === "list") return "Alle spørsmål";
+    return "Vanlig Quiz";
+  }
+
+  // Long question/answer: the text gets smaller (down to 14 px) so the box keeps its
+  // size, like the AudioQuiz (#aq-fit-text); anything still too long scrolls.
+  function fitText(el, box) {
+    if (!el || !box) return;
+    var css = el.ownerDocument.defaultView.getComputedStyle.bind(el.ownerDocument.defaultView);
+    el.style.fontSize = "";
+    el.style.overflowY = "";
+    var b = css(box);
+    var room = box.clientHeight - parseFloat(b.paddingTop) - parseFloat(b.paddingBottom);
+    var size = parseFloat(css(el).fontSize) || 24;
+    while (size > 14 && el.scrollHeight > room) {
+      size -= 1;
+      el.style.fontSize = size + "px";
+    }
+    if (el.scrollHeight > room) el.style.overflowY = "auto";
+  }
+
   // ── The page ────────────────────────────────────────────────────────────────
   function start(win) {
     var doc = win.document;
@@ -119,7 +148,8 @@
       ["pq-loading", "pq-title", "pq-question", "pq-list", "pq-end"].forEach(function (id) {
         $(id).classList.toggle("active", id === "pq-" + name);
       });
-      $("pq-main").scrollTop = 0;
+      $("pq-list").scrollTop = 0;
+      $("pq-end").scrollTop = 0;
     }
 
     function goCatalog(e) {
@@ -127,31 +157,42 @@
       try { win.top.location.href = CATALOG_URL; } catch (err) { win.location.href = CATALOG_URL; }
     }
 
+    // The edges of the screen step back / forward (AudioQuiz): none before the title,
+    // the end screen's "next" is the list of all questions.
+    // The list icon top right: on the questions and the list only (the title screen in
+    // his mockup has just ↑; the end screen has its own "se listen over alle").
+    function sideZones() {
+      $("pq-prev").hidden = !quiz || (view !== "list" && index < 0);
+      $("pq-next").hidden = !quiz || view === "list";
+      $("pq-list-btn").hidden = !quiz || (view !== "question" && view !== "list");
+    }
+
+    function setAnswer(open) {
+      $("pq-answer-text").hidden = !open;
+      $("pq-answer-hint").hidden = open;
+      $("pq-answer-box").setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) fitText($("pq-answer-text"), $("pq-answer-box"));
+    }
+
     function render() {
       var n = quiz.questions.length;
-      $("pq-bottom").hidden = false;
-      $("pq-prev").disabled = index < 0;
-      $("pq-next").disabled = index >= n;
-      $("pq-next").textContent = index === n - 1 ? "Ferdig ›" : index < 0 ? "Start ›" : "Neste ›";
-      $("pq-count").textContent = index >= 0 && index < n ? (index + 1) + " / " + n : "";
       closeNotes();
       if (index < 0) {
-        $("pq-top-title").textContent = "Vanlig Quiz";
         show("title");
       } else if (index >= n) {
-        $("pq-top-title").textContent = quiz.quizName || "Vanlig Quiz";
         show("end");
       } else {
         var q = quiz.questions[index];
-        $("pq-top-title").textContent = q.n + ". Spørsmål";
         $("pq-question-text").textContent = q.question;
         $("pq-answer-text").textContent = q.answer || "-";
-        $("pq-answer-box").hidden = true;
-        $("pq-show-answer").hidden = false;
         q.cleanNotes = q.cleanNotes === undefined ? cleanNotes(q.notes, doc) : q.cleanNotes;
         $("pq-show-notes").hidden = !q.cleanNotes;
         show("question");
+        setAnswer(false);
+        fitText($("pq-question-text"), $("pq-question-box"));
       }
+      $("pq-top-title").textContent = topTitle(view, quiz.questions[index]);
+      sideZones();
     }
 
     function go(i) {
@@ -160,9 +201,22 @@
       render();
     }
 
+    function next() {
+      if (!quiz) return;
+      if (view === "list") return;
+      if (index >= quiz.questions.length) return openList();
+      go(index + 1);
+    }
+    function prev() {
+      if (!quiz) return;
+      if (view === "list") return render(); // back to where the list was opened from
+      if (index >= 0) go(index - 1);
+    }
+
     function openList() {
       if (!quiz) return;
       if (view === "list") return render();
+      closeNotes();
       var ul = $("pq-list-items");
       ul.textContent = "";
       quiz.questions.forEach(function (q, i) {
@@ -181,40 +235,40 @@
         li.appendChild(b);
         ul.appendChild(li);
       });
-      $("pq-top-title").textContent = "Alle spørsmål";
-      $("pq-count").textContent = "";
       show("list");
+      $("pq-top-title").textContent = topTitle("list");
+      sideZones();
     }
 
     function openNotes() {
       var q = quiz && quiz.questions[index];
-      if (!q || !q.cleanNotes) return;
+      if (view !== "question" || !q || !q.cleanNotes) return;
       $("pq-notes-body").innerHTML = q.cleanNotes;
+      $("pq-notes-body").scrollTop = 0;
       $("pq-notes").classList.add("open");
     }
     function closeNotes() { $("pq-notes").classList.remove("open"); }
+    function notesOpen() { return $("pq-notes").classList.contains("open"); }
 
     $("pq-catalog").addEventListener("click", goCatalog);
-    $("pq-end-catalog").addEventListener("click", goCatalog);
     $("pq-list-btn").addEventListener("click", openList);
     $("pq-start").addEventListener("click", function () { go(0); });
-    $("pq-restart").addEventListener("click", function () { go(-1); });
-    $("pq-prev").addEventListener("click", function () { go(view === "list" ? index : index - 1); });
-    $("pq-next").addEventListener("click", function () { go(view === "list" ? index : index + 1); });
-    $("pq-show-answer").addEventListener("click", function () {
-      $("pq-answer-box").hidden = false;
-      $("pq-show-answer").hidden = true;
+    $("pq-restart").addEventListener("click", function () { go(0); });
+    $("pq-end-list").addEventListener("click", openList);
+    $("pq-prev").addEventListener("click", prev);
+    $("pq-next").addEventListener("click", next);
+    $("pq-answer-box").addEventListener("click", function () {
+      setAnswer($("pq-answer-text").hidden);
     });
     $("pq-show-notes").addEventListener("click", openNotes);
     $("pq-notes-close").addEventListener("click", closeNotes);
-    $("pq-notes").addEventListener("click", function (e) { if (e.target === $("pq-notes")) closeNotes(); });
 
     doc.addEventListener("keydown", function (e) {
       if (!quiz) return;
       if (e.key === "Escape") return closeNotes();
-      if ($("pq-notes").classList.contains("open")) return;
-      if (e.key === "ArrowRight" || e.key === "PageDown") go(index + 1);
-      else if (e.key === "ArrowLeft" || e.key === "PageUp") go(index - 1);
+      if (notesOpen()) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") next();
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") prev();
     });
 
     // Swipe left/right on phones and tablets.
@@ -223,11 +277,18 @@
       touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
     }, { passive: true });
     $("pq-main").addEventListener("touchend", function (e) {
-      if (touchX === null || !quiz || view === "list") return;
+      if (touchX === null || !quiz || view === "list" || notesOpen()) { touchX = null; return; }
       var dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
       touchX = null;
-      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(index + (dx < 0 ? 1 : -1));
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx < 0 ? next : prev)();
     }, { passive: true });
+
+    // Rotation / window size: fit the texts again.
+    win.addEventListener("resize", function () {
+      if (view !== "question") return;
+      fitText($("pq-question-text"), $("pq-question-box"));
+      if (!$("pq-answer-text").hidden) fitText($("pq-answer-text"), $("pq-answer-box"));
+    });
 
     var params = new URLSearchParams(win.location.search);
     loadQuiz({
@@ -241,13 +302,13 @@
         quiz = q;
         doc.title = (q.quizName || "Vanlig Quiz") + " - Bestefar.no";
         $("pq-quiz-name").textContent = q.quizName;
-        $("pq-quiz-info").textContent = q.quizInfo;
-        $("pq-quiz-info").hidden = !q.quizInfo;
+        $("pq-author-name").textContent = q.quizAuthor;
+        $("pq-author").hidden = !q.quizAuthor;
         if (!q.questions.length) {
+          quiz = null;
           $("pq-message").textContent = MESSAGES.empty;
           return;
         }
-        $("pq-list-btn").hidden = false;
         go(-1);
       },
       function (err) {
@@ -256,7 +317,8 @@
     );
   }
 
-  var api = { playKey: playKey, questionsFrom: questionsFrom, cleanNotes: cleanNotes, loadQuiz: loadQuiz, MESSAGES: MESSAGES, PLAY_API: PLAY_API, PREVIEW_KEY: PREVIEW_KEY, CATALOG_URL: CATALOG_URL };
+  // start is exported for tests/plain-player.test.js (runs the page on a small fake DOM).
+  var api = { playKey: playKey, questionsFrom: questionsFrom, cleanNotes: cleanNotes, loadQuiz: loadQuiz, topTitle: topTitle, start: start, MESSAGES: MESSAGES, PLAY_API: PLAY_API, PREVIEW_KEY: PREVIEW_KEY, CATALOG_URL: CATALOG_URL };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root && root.document && root.document.getElementById("pq-app")) start(root);
 })(typeof window !== "undefined" ? window : null);

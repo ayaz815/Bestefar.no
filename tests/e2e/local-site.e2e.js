@@ -95,15 +95,15 @@ async function catalogRows(browser) {
     return b;
   }
   const iso = (days) => new Date(Date.now() + days * 864e5).toISOString().slice(0, 10);
-  // Shows tagged Demo on live (e.g. "Elvis Presley" since Dec 2026) open only with the
-  // Demo tick or Full access (the rule, Module 2); every other customer sees them locked.
+  // Shows tagged Demo on live (e.g. "Elvis Presley" since Dec 2026) open with the Demo
+  // tick, Full access, or for a paying customer (client, 10 Dec 2026); others see them locked.
   const expectRows = (rows, want, { demoOpen = false } = {}) => {
-    const wrong = rows.filter((r) => r.category !== "TekstQuiz").map((r) => {
-      const expected = tiers[r.id] === "registered" ? "open" : tiers[r.id] === "demo" && !demoOpen ? "Låst" : want(r);
+    const wrong = rows.filter((r) => r.category !== "Kryssord").map((r) => {
+      const expected = tiers[r.id] === "registered" ? "open" : tiers[r.id] === "demo" ? (demoOpen ? "open" : "Låst") : want(r);
       return r.state === expected ? null : `${r.category} ${r.id}: got ${r.state}, expected ${expected}`;
     }).filter(Boolean);
     assert.deepStrictEqual(wrong, []);
-    assert.ok(rows.filter((r) => r.category === "TekstQuiz").every((r) => r.state === "as today"), "crosswords as today");
+    assert.ok(rows.filter((r) => r.category === "Kryssord").every((r) => r.state === "as today"), "crosswords as today");
   };
 
   const original = fs.readFileSync(SWITCH_FILE, "utf8");
@@ -168,14 +168,14 @@ async function catalogRows(browser) {
 
     const c2 = await register("c2");
     await adminSets(c2, { access: { client_type: "paid", plan: "audio_simple", payment_registered: "1", access_start: iso(-1), access_end: iso(364) } });
-    await check("C2. Audio Quiz og Tekst Quiz i ett år (paid): AudioQuiz open, picture quizzes locked", async () => {
-      expectRows((await catalogRows(await loginAs(c2))).rows, (r) => (r.category === "AudioQuiz" ? "open" : "Låst"));
+    await check("C2. Audio Quiz og Tekst Quiz i ett år (paid): AudioQuiz + Demo open, picture quizzes locked", async () => {
+      expectRows((await catalogRows(await loginAs(c2))).rows, (r) => (["AudioQuiz", "VanligQuiz"].includes(r.category) ? "open" : "Låst"), { demoOpen: true });
     });
 
     const c3 = await register("c3");
     await adminSets(c3, { access: { client_type: "paid", plan: "all_shows", payment_registered: "1", access_start: iso(-1), access_end: iso(364) } });
-    await check("C3. Alle variantene i ett år (paid): every show open", async () => {
-      expectRows((await catalogRows(await loginAs(c3))).rows, () => "open");
+    await check("C3. Alle variantene i ett år (paid): every show open, Demo too without the tick", async () => {
+      expectRows((await catalogRows(await loginAs(c3))).rows, () => "open", { demoOpen: true });
     });
 
     const c3unpaid = await register("c3-unpaid");
@@ -193,14 +193,14 @@ async function catalogRows(browser) {
     });
 
     const c1 = await register("c1");
-    const shows = (await catalogRows(await loginAs(full))).rows.filter((r) => r.category !== "TekstQuiz" && tiers[r.id] !== "registered");
+    const shows = (await catalogRows(await loginAs(full))).rows.filter((r) => r.category !== "Kryssord" && !["registered", "demo"].includes(tiers[r.id]));
     const [p1, p2] = [shows.find((r) => r.category === "AudioQuiz"), shows.find((r) => r.category !== "AudioQuiz")];
     const access = { client_type: "paid", plan: "per_show", payment_registered: "1" };
     await adminSets(c1, { access, add_show: `${TYPE[p1.category]}:${p1.id}`, add_days: "3" });
     await adminSets(c1, { approve: false, access, add_show: `${TYPE[p2.category]}:${p2.id}`, add_days: "3" });
     const c1Browser = await loginAs(c1);
-    await check("C1. 2 quizer i 3 dager (paid): exactly the 2 picked shows open", async () => {
-      expectRows((await catalogRows(c1Browser)).rows, (r) => ([p1.id, p2.id].includes(r.id) ? "open" : "Låst"));
+    await check("C1. 2 quizer i 3 dager (paid): exactly the 2 picked shows open, plus Demo", async () => {
+      expectRows((await catalogRows(c1Browser)).rows, (r) => ([p1.id, p2.id].includes(r.id) ? "open" : "Låst"), { demoOpen: true });
     });
     await check("C1. first Start begins the 3 days (saved in the database), second Start keeps the clock", async () => {
       await c1Browser.go(`/home/open_quiz/${TYPE[p1.category]}/${p1.id}`);

@@ -89,7 +89,7 @@ test("switch ON, not logged in: nothing opens; the message asks to log in", () =
   assert.ok(when((c) => on(c) && !c.user).every((c) => c.reason === "login_required"));
 });
 
-test("switch ON: crosswords (TekstQuiz) are never decided by this rule (postponed by the client)", () => {
+test("switch ON: crosswords (Kryssord) are never decided by this rule (postponed by the client)", () => {
   assert.ok(when((c) => on(c) && c.user && !controlled(c)).every((c) => !c.allowed && c.reason === "unknown_type"));
 });
 
@@ -122,10 +122,15 @@ test("B. Full customers (approved, active) open every show, demo included, whate
   expectAll(when((c) => on(c) && active(c) && controlled(c) && c.user.client_type === "full"), true, "full");
 });
 
-test("demo shows open exactly for customers with the demo tick (full customers always)", () => {
+// Paying right now: payment registered, one of the 3 plans, inside the dates (if any).
+const payingNow = (u) => u.client_type === "paid" && !!u.payment_registered && ["per_show", "audio_simple", "all_shows"].includes(u.plan) && ["none", "current"].includes(u._dates);
+test("demo shows open for the demo tick, and for paying customers without it (client, 10 Dec 2026); full customers always", () => {
   const demo = when((c) => on(c) && active(c) && controlled(c) && c.quiz.tier === "demo" && c.user.client_type !== "full");
   expectAll(demo.filter((c) => c.user.allow_demo), true, "demo ticked");
-  expectAll(demo.filter((c) => !c.user.allow_demo), false, "demo not ticked");
+  expectAll(demo.filter((c) => !c.user.allow_demo && payingNow(c.user)), true, "paying, no tick");
+  assert.ok(demo.filter((c) => !c.user.allow_demo && payingNow(c.user)).every((c) => c.reason === "demo_paid"));
+  expectAll(demo.filter((c) => !c.user.allow_demo && !payingNow(c.user)), false, "no tick, not paying (unpaid, no plan, outside the dates, test, old)");
+  expectAll(demo.filter((c) => !c.user.allow_demo && c.user.client_type === "paid" && !payingNow(c.user)), false, "paid but not paying now");
 });
 
 const paid = (c) => on(c) && active(c) && controlled(c) && restricted(c) && c.user.client_type === "paid";
@@ -193,7 +198,7 @@ const CATALOG = [
   { quiz_type: "AudioQuiz", external_id: ID.ad, name: "Audio demo", tier: "demo" },
   { quiz_type: "BildeQuiz", external_id: ID.i1, name: "Bilde 1", tier: "restricted" },
   { quiz_type: "BilderMusikk", external_id: ID.m1, name: "BilderMusikk 1", tier: "restricted" },
-  { quiz_type: "TekstQuiz", external_id: ID.t1, name: "Kryssord 1" },
+  { quiz_type: "Kryssord", external_id: ID.t1, name: "Kryssord 1" },
 ];
 const customer = (o) => ({ users_id: 7, status: "Active", approval_status: 1, client_type: null, plan: null, payment_registered: 0, access_start: null, access_end: null, allow_audio: 0, allow_image: 0, allow_imagemusic: 0, allow_demo: 0, ...o });
 const pick = (key, o) => ({ grant_id: 50 + Object.keys(ID).indexOf(key), users_id: 7, quiz_type: { a: "audio", b: "image", c: "imagemusic" }[ID[key][0]], quiz_id: ID[key], days_valid: 3, first_opened_at: null, expires_at: null, ...o });
@@ -233,8 +238,9 @@ test("journey: B. full customer -> everything", () => {
 
 test("journey: C1. birthday (2 quizer i 3 dager), paid, 2 shows picked", () => {
   const user = customer({ client_type: "paid", plan: "per_show", payment_registered: 1 });
-  assert.deepStrictEqual(catalogFor(user, [pick("a1"), pick("m1")]), LOCKED_EXCEPT(["a1", "ar", "m1"], (k) => (k === "ad" ? "demo_not_allowed" : "not_allowed")));
-  // Before payment is registered nothing restricted opens.
+  // Paying: the 2 picked shows + Demo shows (client, 10 Dec 2026).
+  assert.deepStrictEqual(catalogFor(user, [pick("a1"), pick("m1")]), LOCKED_EXCEPT(["a1", "ad", "ar", "m1"], "not_allowed"));
+  // Before payment is registered nothing restricted opens, Demo neither.
   assert.deepStrictEqual(catalogFor({ ...user, payment_registered: 0 }, [pick("a1"), pick("m1")]),
     LOCKED_EXCEPT(["ar"], (k) => (k === "ad" ? "demo_not_allowed" : "payment_missing")));
 });
@@ -258,14 +264,14 @@ test("journey: C1. first Start begins the 3 days; running clock is kept; after 3
   assert.strictEqual(catalogFor(user, [pick("a1", { first_opened_at: at(-4), expires_at: at(-1) })]).a1, "expired");
 });
 
-test("journey: C2. Audio Quiz og Tekst Quiz i ett år, paid -> AudioQuiz open, picture quizzes locked, crosswords as today", () => {
+test("journey: C2. Audio Quiz og Tekst Quiz i ett år, paid -> AudioQuiz + Demo open, picture quizzes locked, crosswords as today", () => {
   const user = customer({ client_type: "paid", plan: "audio_simple", payment_registered: 1, access_start: at(-30), access_end: at(335) });
-  assert.deepStrictEqual(catalogFor(user), LOCKED_EXCEPT(["a1", "a2", "ar"], (k) => (k === "ad" ? "demo_not_allowed" : "plan_excludes_type")));
+  assert.deepStrictEqual(catalogFor(user), LOCKED_EXCEPT(["a1", "a2", "ad", "ar"], "plan_excludes_type"));
 });
 
-test("journey: C3. Alle variantene i ett år, paid -> all restricted shows (demo needs its tick)", () => {
+test("journey: C3. Alle variantene i ett år, paid -> all restricted shows and Demo, no Demo tick needed (client, 10 Dec 2026)", () => {
   const user = customer({ client_type: "paid", plan: "all_shows", payment_registered: 1, access_start: at(-30), access_end: at(335) });
-  assert.deepStrictEqual(catalogFor(user), LOCKED_EXCEPT(["a1", "a2", "ar", "i1", "m1"], "demo_not_allowed"));
+  assert.deepStrictEqual(catalogFor(user), LOCKED_EXCEPT(["a1", "a2", "ar", "ad", "i1", "m1"], "-"));
   assert.deepStrictEqual(catalogFor({ ...user, allow_demo: 1 }), LOCKED_EXCEPT(["a1", "a2", "ar", "ad", "i1", "m1"], "-"));
 });
 
@@ -313,7 +319,7 @@ test("flow: new customer orders 'Alle variantene', nothing opens until the admin
   assert.strictEqual(saved.ok, true);
   assert.deepStrictEqual(saved.updates.map((u) => [u.table, u.where]), [["users", [{ users_id: 9 }]]], "only this customer's row");
   const after = { ...fresh, approval_status: 1, ...saved.updates[0].data };
-  assert.deepStrictEqual(view(after), ["Audio 1", "Audio 2", "Audio for all registered", "Bilde 1", "BilderMusikk 1"]);
+  assert.deepStrictEqual(view(after), ["Audio 1", "Audio 2", "Audio for all registered", "Audio demo", "Bilde 1", "BilderMusikk 1"], "everything incl. Demo (paying, 10 Dec 2026)");
 });
 
 test("flow: birthday order -> admin picks the 2 shows with 3 days -> customer sees exactly those", () => {
@@ -322,5 +328,5 @@ test("flow: birthday order -> admin picks the 2 shows with 3 days -> customer se
   const grants = added.map((a, n) => ({ grant_id: 70 + n, first_opened_at: null, expires_at: null, ...a.inserts[0].data }));
   assert.deepStrictEqual(grants.map((g) => [g.quiz_type, g.days_valid]), [["audio", 3], ["image", 3]]);
   const rows = access("annotate", { enabled: true, session: { users_id: 9 }, tables: { users: [user], user_show_grants: grants }, quizzes: CATALOG }).quizzes;
-  assert.deepStrictEqual(rows.filter((r) => r.access && r.access.allowed).map((r) => r.name), ["Audio 2", "Audio for all registered", "Bilde 1"]);
+  assert.deepStrictEqual(rows.filter((r) => r.access && r.access.allowed).map((r) => r.name), ["Audio 2", "Audio for all registered", "Audio demo", "Bilde 1"], "the 2 picked + Demo (paying, 10 Dec 2026)");
 });

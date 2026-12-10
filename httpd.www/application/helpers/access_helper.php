@@ -64,9 +64,15 @@ if (!function_exists('access_can_open')) {
 			return access_decision(true, 'full_access');
 		}
 		if ($tier === 'demo') {
-			return !empty($user['allow_demo'])
-				? access_decision(true, 'demo_allowed')
-				: access_decision(false, 'demo_not_allowed');
+			if (!empty($user['allow_demo'])) {
+				return access_decision(true, 'demo_allowed');
+			}
+			// A paying customer opens what they pay for + Demo shows, no tick needed
+			// (client, 10 Dec 2026). Paying = payment registered, a plan, inside its dates.
+			if ($client === 'paid' && access_paying_now($user, $now)) {
+				return access_decision(true, 'demo_paid');
+			}
+			return access_decision(false, 'demo_not_allowed');
 		}
 
 		// Restricted shows from here on.
@@ -114,6 +120,29 @@ if (!function_exists('access_can_open')) {
 			}
 		}
 		return access_decision(false, 'not_allowed');
+	}
+}
+
+// A paid customer who is paying right now: payment registered, one of the three
+// plans, and today inside access_start/access_end when those are set (per-show
+// customers usually have no dates). Used for Demo shows; the plan rules above
+// keep their own reasons (payment_missing, no_plan, not_started, expired).
+if (!function_exists('access_paying_now')) {
+	function access_paying_now($user, $now) {
+		if (empty($user['payment_registered'])) {
+			return false;
+		}
+		$plan = isset($user['plan']) ? $user['plan'] : null;
+		if (!in_array($plan, array('per_show', 'audio_simple', 'all_shows'), true)) {
+			return false;
+		}
+		if (!empty($user['access_start']) && new DateTime($user['access_start']) > $now) {
+			return false;
+		}
+		if (!empty($user['access_end']) && new DateTime($user['access_end']) < $now) {
+			return false;
+		}
+		return true;
 	}
 }
 

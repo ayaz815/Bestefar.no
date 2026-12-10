@@ -7,7 +7,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Access_model extends CI_Model {
 
 	// Catalog category -> quiz type used by the rule and the backend.
-	// TekstQuiz (crosswords) is left out on purpose: postponed by the client.
+	// Kryssord (crosswords) is left out on purpose: postponed by the client.
 	const QUIZ_TYPES = array(
 		'AudioQuiz'    => 'audio',
 		'VanligQuiz'   => 'plain',

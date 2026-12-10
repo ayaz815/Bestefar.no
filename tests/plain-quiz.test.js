@@ -84,7 +84,7 @@ test("admin save: the tick is stored once the SQL has run; before that everythin
 
 // ── opening from the catalog ────────────────────────────────────────────────
 test("catalog: a Vanlig Quiz row gets an open_quiz link with type plain (switch on)", () => {
-  const rows = [{ quiz_type: "VanligQuiz", external_id: "p1", name: "Fredag", tier: "registered" }, { quiz_type: "TekstQuiz", external_id: "c1", name: "Kryss", tier: "" }];
+  const rows = [{ quiz_type: "VanligQuiz", external_id: "p1", name: "Fredag", tier: "registered" }, { quiz_type: "Kryssord", external_id: "c1", name: "Kryss", tier: "" }];
   const out = run("annotate", { enabled: true, session: { users_id: 3 }, tables: { users: [{ users_id: 3, ...base }], user_show_grants: [] }, quizzes: rows }).quizzes;
   assert.match(out[0].open_url, /home\/open_quiz\/plain\/p1$/);
   assert.deepStrictEqual([out[0].access.allowed, out[0].access.reason], [true, "open_to_registered"]);
@@ -108,7 +108,7 @@ test("open: switch on, the link carries a play key for type plain (the backend c
 
 test("catalog list: Vanlig Quiz rows come from the backend's plain-quiz list with their Info", () => {
   const src = fs.readFileSync(path.join(app, "models", "Admin_model.php"), "utf8");
-  const body = src.slice(src.indexOf("private function fetch_plain_quizzes()"), src.indexOf("private function fetch_text_quizzes()"));
+  const body = src.slice(src.indexOf("private function fetch_plain_quizzes()"), src.indexOf("private function fetch_crosswords()"));
   assert.match(body, /\/plain-quiz\/get-all-plain-quizzes/);
   assert.match(body, /'quiz_type'\s*=> 'VanligQuiz'/);
   assert.match(body, /'info'\s*=> isset\(\$show\['quizInfo'\]\) \? trim\(\$show\['quizInfo'\]\) : ''/);
@@ -206,7 +206,7 @@ test("player: loads from the key-checked play route, with the key", async () => 
   const quiz = await player.loadQuiz({ showId: "p1", search: "?show=p1&key=k1", sessionStorage: memory(), localStorage: memory(),
     fetch: (url) => { asked = url; return respond(200, { quizName: "Fredag", quizInfo: "Om alt", screens: [{ page: 1, question: "Q", answer: "A" }] }); } });
   assert.strictEqual(asked, "https://api.bestefar.no/api/play/plain/p1?key=k1");
-  assert.deepStrictEqual([quiz.quizName, quiz.quizInfo, quiz.questions.length], ["Fredag", "Om alt", 1]);
+  assert.deepStrictEqual([quiz.quizName, quiz.quizInfo, quiz.quizAuthor, quiz.questions.length], ["Fredag", "Om alt", "", 1], "no Forfatter sent = empty");
 });
 
 test("player: generator Preview uses its saved copy for the same id only", async () => {
@@ -231,20 +231,37 @@ test("player: clear messages for no show, locked (403), unknown (404) and no net
 
 test("player page: the parts the script needs, the catalog button, no-cache rule, script version", () => {
   const html = read("httpd.www/bestefar-plain/index.html");
-  for (const id of ["pq-app", "pq-catalog", "pq-list-btn", "pq-title", "pq-question", "pq-show-answer", "pq-show-notes", "pq-answer-box", "pq-list", "pq-end", "pq-prev", "pq-next", "pq-notes", "pq-message"]) {
+  for (const id of ["pq-app", "pq-catalog", "pq-list-btn", "pq-top-title", "pq-title", "pq-quiz-name", "pq-start", "pq-question", "pq-question-box", "pq-question-text", "pq-answer-box", "pq-answer-hint", "pq-answer-text", "pq-show-notes", "pq-author", "pq-author-name", "pq-list", "pq-list-items", "pq-end", "pq-restart", "pq-end-list", "pq-prev", "pq-next", "pq-notes", "pq-notes-close", "pq-notes-body", "pq-message", "pq-main", "pq-loading"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
-  assert.match(html, /<script src="\.\/data\/plain\.js\?v=\d{8}"><\/script>/);
+  assert.match(html, /<script src="\.\/data\/plain\.js\?v=20261211"><\/script>/, "new script version, so browsers load the new player");
   assert.match(html, /100svh/, "phone height without the address-bar jump");
-  // Found in the browser 7 Dec: the flex bars ignored the hidden attribute (arrows on the
-  // error screen), and the end screen's catalog button stretched to the full height.
+  // Found in the browser 7 Dec: the flex parts ignored the hidden attribute.
   assert.match(html, /\[hidden\] \{ display: none !important; \}/);
-  assert.match(html, /#pq-end \.pq-btn \{ flex: none;/);
   assert.strictEqual(player.CATALOG_URL, "/home/sporreleker");
   assert.match(read("httpd.www/bestefar-plain/.htaccess"), /Cache-Control "no-cache, must-revalidate"/);
-  for (const f of ["data/assets/plainquiz.png", "data/assets/logo.jpg", "data/assets/list-icon.png", "data/fonts/AGENCYR.TTF", "data/fonts/AGENCYB.TTF"]) {
+  for (const f of ["data/assets/plainquiz.png", "data/assets/logo.jpg", "data/assets/list-icon.png", "data/assets/start-button.png", "data/assets/vite.jpg", "data/assets/pointer-up.png", "data/fonts/AGENCYR.TTF", "data/fonts/AGENCYB.TTF"]) {
     assert.ok(fs.existsSync(path.join(www, "bestefar-plain", f)), f);
   }
+});
+
+test("player page: the AudioQuiz layout from his 10 Dec mockup (same pictures and words as the AudioQuiz player)", () => {
+  const html = read("httpd.www/bestefar-plain/index.html");
+  const audio = (f) => fs.readFileSync(path.join(www, "bestefar-audio", "data", "assets", f));
+  for (const f of ["start-button.png", "vite.jpg", "pointer-up.png", "logo.jpg", "list-icon.png"]) {
+    assert.ok(fs.readFileSync(path.join(www, "bestefar-plain", "data", "assets", f)).equals(audio(f)), `${f} is the AudioQuiz picture`);
+  }
+  assert.match(html, /<h1 class="pq-top-title" id="pq-top-title">Vanlig Quiz<\/h1>/);
+  assert.match(html, /src="\.\/data\/assets\/plainquiz\.png"[\s\S]*src="\.\/data\/assets\/logo\.jpg"[\s\S]*id="pq-quiz-name"[\s\S]*id="pq-start"[\s\S]*start-button\.png/, "title: icon, Bestefar.no, quiz name, START");
+  assert.match(html, /id="pq-question-box"[\s\S]*<h2 class="pq-svaret">Svaret<\/h2>[\s\S]*id="pq-answer-box"[\s\S]*Trykk her for å se svaret[\s\S]*id="pq-show-notes"[\s\S]*vite\.jpg[\s\S]*Forfatter:/, "question, Svaret, answer, Nyttig å vite, Forfatter");
+  assert.match(html, /<p>Ferdig!<\/p><p>Du har nå to valg<\/p>[\s\S]*Gå til første spørsmål[\s\S]*<span>Eller<\/span>[\s\S]*se listen over alle/, "end screen like the AudioQuiz");
+  assert.match(html, /class="pq-notes-close" id="pq-notes-close" aria-label="Lukk">&#x2193;</, "blue ↓ closes the notes");
+  assert.match(html, /\.pq-notes-close \{[^}]*background: var\(--blue\)/);
+  assert.match(html, /\.pq-side \{ position: absolute; top: 0; bottom: 0; z-index: 20; width: 10%;/, "previous/next = the 10% edges");
+  assert.match(html, /\.pq-top \{[^}]*z-index: 30;/, "↑ and the list icon stay above the edges");
+  const main = html.slice(html.indexOf('<main class="pq-main"'), html.indexOf("</main>"));
+  assert.ok(main.includes('id="pq-notes"'), "the notes open under the top bar (it stays, as in his mockup)");
+  assert.ok(!/Vis svar|‹ Forrige|Neste ›|pq-count/.test(html), "the old buttons and counter are gone");
 });
 
 test("player script: answers and notes are never put in as HTML except the cleaned notes", () => {

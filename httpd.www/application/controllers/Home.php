@@ -65,6 +65,11 @@
 			}
 
 			$quiz_type = $this->input->get('type');
+			// Crosswords were the "TekstQuiz" category until 10 Dec 2026 (client: "Call it
+			// Kryssord all over"); old links and bookmarks still open the right list.
+			if($quiz_type === 'TekstQuiz'){
+				$quiz_type = 'Kryssord';
+			}
 			$sort      = $this->input->get('sort') ?: 'date';
 			$dir       = ($this->input->get('dir') == 'asc') ? 'asc' : 'desc';
 

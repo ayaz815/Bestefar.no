@@ -26,7 +26,7 @@ const customer = { users_id: 7, institute: "Instituttet for lek og moro", fname:
 const catalog = [
   { quiz_type: "AudioQuiz", external_id: "a1", name: "Sang" },
   { quiz_type: "BildeQuiz", external_id: "i1", name: "Dyr" },
-  { quiz_type: "TekstQuiz", external_id: "t1", name: "Kryssord" },
+  { quiz_type: "Kryssord", external_id: "t1", name: "Kryssord" },
 ];
 const admins = [{ email: "admin@bestefar.no", status: "1" }, { email: "old@bestefar.no", status: "0" }];
 
@@ -138,7 +138,7 @@ test("placing an order saves one row for that customer and e-mails the active ad
   assert.match(out.sent[0].message, /AudioQuiz - Sang, BildeQuiz - Dyr/);
 });
 
-test("crosswords (TekstQuiz) are not offered: only the three access-controlled types", () => {
+test("crosswords (Kryssord) are not offered: only the three access-controlled types", () => {
   const out = harness("place", { tables: { orders: [] }, customer, catalog, post: { plan: "per_show", shows: ["audio:a1", "text:t1"] } });
   assert.deepStrictEqual(Object.keys(out.choices), ["audio:a1", "image:i1"]);
   assert.strictEqual(out.result.ok, false);
@@ -322,7 +322,7 @@ test("quiz list: grouped by type (AudioQuiz, BildeQuiz, BilderMusikk), newest fi
     { quiz_type: "BildeQuiz", external_id: "i2", name: "Berømte personer I" },
     { quiz_type: "AudioQuiz", external_id: "a3", name: "Historiske stemmer I" },
     { quiz_type: "BilderMusikk", external_id: "m1", name: "Livet på dypet" },
-    { quiz_type: "TekstQuiz", external_id: "t1", name: "Kryssord" },
+    { quiz_type: "Kryssord", external_id: "t1", name: "Kryssord" },
     { quiz_type: "AudioQuiz", external_id: "a1", name: "Elvis Presley" },
     { quiz_type: "BildeQuiz", external_id: "i1", name: "Musikkinstrumenter" },
   ];

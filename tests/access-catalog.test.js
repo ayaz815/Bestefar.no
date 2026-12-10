@@ -21,28 +21,34 @@ const render = (quizzes) => run("render", { vars: renderVars(quizzes) }).html;
 
 // ── switch off: nothing changes ──────────────────────────────────────────────
 test("REGRESSION: switch off, rows are returned untouched", () => {
-  const rows = [quiz(), quiz({ quiz_type: "TekstQuiz", external_id: "c1" })];
+  const rows = [quiz(), quiz({ quiz_type: "Kryssord", external_id: "c1" })];
   assert.deepStrictEqual(run("annotate", { enabled: false, quizzes: rows }).quizzes, rows);
 });
 
 test("REGRESSION: switch off, the catalog HTML matches main's view (ignoring indentation)", () => {
   const oldView = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "catalog-")), "sporreleker.php");
   fs.writeFileSync(oldView, execFileSync("git", ["show", "main:httpd.www/application/views/frontend/sporreleker.php"], { cwd: repo }));
-  const rows = [quiz(), quiz({ quiz_type: "BildeQuiz", external_id: "i1" }), quiz({ quiz_type: "TekstQuiz", external_id: "c1" })];
-  const before = run("render", { view: oldView, vars: renderVars(rows) }).html;
+  const rows = [quiz(), quiz({ quiz_type: "BildeQuiz", external_id: "i1" }), quiz({ quiz_type: "Kryssord", external_id: "c1" })];
+  // main still calls the crosswords "TekstQuiz" (renamed "Kryssord" 11 Dec 2026, client 10 Dec).
+  const oldRows = rows.map((r) => (r.quiz_type === "Kryssord" ? { ...r, quiz_type: "TekstQuiz" } : r));
+  const before = run("render", { view: oldView, vars: renderVars(oldRows) }).html;
   const squash = (html) => html.replace(/\s+/g, " ");
   // The only intended differences (24 Nov 2026, tests/catalog-no-jumping.test.js): the
   // stylesheet link moved from the top of this view into <head>, and the qc-ready
   // script was added after the list. 25 Nov 2026: the script link got ?v=<upload time>
   // (browsers kept old copies). 7 Dec 2026: the new category VanligQuiz (Vanlig Quiz,
-  // client 3 Dec) in the Kategorier menu. Everything else must stay identical.
+  // client 3 Dec) in the Kategorier menu. 11 Dec 2026: "TekstQuiz" is "Kryssord" (menu,
+  // row category) and two HTML comments were reworded. Everything else must stay identical.
   const beforeWithoutLink = before.replace(/^\s*<link rel="stylesheet" href="[^"]*sporreleker\.css">\s*/, "");
   assert.notStrictEqual(beforeWithoutLink, before, "main's view starts with the stylesheet link");
   const vanligLink = /<a href="[^"]*home\/sporreleker\?type=VanligQuiz" class="">VanligQuiz<\/a>\s*/;
   assert.match(render(rows), vanligLink, "the new category link is there");
   const nowWithoutReveal = render(rows).replace(vanligLink, "").replace(/(sporreleker\.js)\?v=\d+/, "$1").replace(/<!-- The whole list is on the page now:[\s\S]*?-->\s*<script id="qc-ready">[\s\S]*?<\/script>\s*/, "");
   assert.notStrictEqual(nowWithoutReveal, render(rows), "the qc-ready script is there");
-  assert.strictEqual(squash(nowWithoutReveal).trim(), squash(beforeWithoutLink).trim());
+  const noComments = (html) => html.replace(/<!--[\s\S]*?-->/g, "");
+  assert.ok(/TekstQuiz/.test(beforeWithoutLink), "main's page says TekstQuiz");
+  assert.ok(!/TekstQuiz/.test(nowWithoutReveal), "this page does not");
+  assert.strictEqual(squash(noComments(nowWithoutReveal)).trim(), squash(noComments(beforeWithoutLink.replace(/TekstQuiz/g, "Kryssord"))).trim());
 });
 
 test("REGRESSION: switch off, open_quiz still opens the player for anyone", () => {
@@ -55,7 +61,7 @@ test("REGRESSION: switch off, open_quiz still opens the player for anyone", () =
 // ── switch on: rows ──────────────────────────────────────────────────────────
 test("switch on: each controlled row gets a decision and an open_quiz link; crosswords are left alone", () => {
   const user = customer({ allow_audio: 1 });
-  const rows = [quiz(), quiz({ quiz_type: "BildeQuiz", external_id: "i1" }), quiz({ quiz_type: "TekstQuiz", external_id: "c1" })];
+  const rows = [quiz(), quiz({ quiz_type: "BildeQuiz", external_id: "i1" }), quiz({ quiz_type: "Kryssord", external_id: "c1" })];
   const out = run("annotate", { ...loggedIn(user), quizzes: rows }).quizzes;
   assert.deepStrictEqual(out.map((q) => q.access && [q.access.allowed, q.access.reason]), [[true, "type_allowed"], [false, "not_allowed"], undefined]);
   assert.strictEqual(out[0].open_url, "https://bestefar.no/home/open_quiz/audio/q1");

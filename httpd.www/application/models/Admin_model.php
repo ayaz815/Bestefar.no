@@ -860,8 +860,8 @@
 
 		// --- Quizzes (Spørreleker catalog) ---
 		//
-		// The real quiz content (AudioQuiz, BildeQuiz, BilderMusikk, and the
-		// crosswords standing in for TekstQuiz) lives on the separate
+		// The real quiz content (AudioQuiz, VanligQuiz, BildeQuiz, BilderMusikk and
+		// the Kryssord crosswords) lives on the separate
 		// api.bestefar.no backend, not in this database. These functions call
 		// that API and normalise its responses into one shape the catalog
 		// page can sort and filter, the same way it would a local table.
@@ -1020,13 +1020,14 @@
 			}, $shows);
 		}
 
-		// Standing in for TekstQuiz until a real text-quiz source exists.
-		private function fetch_text_quizzes(){
+		// Crosswords. Category "Kryssord"; it was called "TekstQuiz" until the client
+		// asked for "Kryssord all over" (10 Dec 2026).
+		private function fetch_crosswords(){
 			$data = $this->fetch_json($this->quiz_api_base.'/crossword/all');
 			$items = ($data && isset($data['data'])) ? $this->only_public($data['data']) : array();
 			return array_map(function($item){
 				return array(
-					'quiz_type'      => 'TekstQuiz',
+					'quiz_type'      => 'Kryssord',
 					'external_id'    => $item['id'],
 					'name'           => isset($item['quizName']) ? $item['quizName'] : '',
 					'question_count' => isset($item['totalWords']) ? (int) $item['totalWords'] : 0,
@@ -1079,14 +1080,14 @@
 
 		// Catalog listing for the public "Spørreleker" page: sortable by date, name,
 		// category or question count, optionally filtered to one quiz_type
-		// ('AudioQuiz', 'VanligQuiz', 'BildeQuiz', 'TekstQuiz', 'BilderMusikk').
+		// ('AudioQuiz', 'VanligQuiz', 'BildeQuiz', 'Kryssord', 'BilderMusikk').
 		function get_quizzes_catalog($quiz_type = '', $sort = '', $dir = 'desc'){
 			$fetchers = array(
 				'AudioQuiz'    => 'fetch_audio_quizzes',
 				'VanligQuiz'   => 'fetch_plain_quizzes',
 				'BildeQuiz'    => 'fetch_image_quizzes',
 				'BilderMusikk' => 'fetch_image_music_quizzes',
-				'TekstQuiz'    => 'fetch_text_quizzes',
+				'Kryssord'     => 'fetch_crosswords',
 			);
 
 			$types_to_fetch = $quiz_type ? array($quiz_type) : array_keys($fetchers);

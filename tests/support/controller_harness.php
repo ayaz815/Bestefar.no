@@ -6,6 +6,7 @@
 //   actions:
 //     ajax   {method, admin_login}      -> is the Ajax controller allowed to run that method?
 //     shows  {param1, param2, rows}     -> what Home::shows does with those URL segments
+//     sporreleker {get}                 -> which category Home::sporreleker asks the catalog for
 define('BASEPATH', 'test');
 $app = $argv[1];
 $action = $argv[2];
@@ -49,11 +50,27 @@ class FakeOutput { function set_status_header($code) { set_status_header($code);
 class FakeLoader {
 	public $views = array();
 	function library($n) {}
+	function model($n) {}
 	function view($name, $data = array()) { $this->views[] = array('name' => $name, 'data' => $data); }
 }
-class FakeAdminModel { function get_row_id($t, $id) { return array(); } }
+class FakeAdminModel {
+	public $catalog_args = null;
+	function get_row_id($t, $id) { return array(); }
+	function get_quizzes_catalog($type, $sort, $dir) { $this->catalog_args = array($type, $sort, $dir); return array(); }
+}
+class FakeInput {
+	public $get = array();
+	function get($k) { return isset($this->get[$k]) ? $this->get[$k] : null; }
+	function is_ajax_request() { return false; }
+}
+class FakeAccessModel {
+	function enabled() { return false; }
+	function is_logged_in() { return false; }
+	function annotate_catalog($q) { return $q; }
+	function refused_message($r) { return ''; }
+}
 class CI_Controller {
-	public $db, $session, $router, $output, $load, $Admin_model;
+	public $db, $session, $router, $output, $load, $Admin_model, $input, $Access_model;
 	function __construct() {
 		global $deps;
 		foreach ($deps as $k => $v) { $this->$k = $v; }
@@ -63,6 +80,7 @@ class CI_Controller {
 $deps = array(
 	'db' => new FakeDb(), 'session' => new FakeSession(), 'router' => new FakeRouter(),
 	'output' => new FakeOutput(), 'load' => new FakeLoader(), 'Admin_model' => new FakeAdminModel(),
+	'input' => new FakeInput(), 'Access_model' => new FakeAccessModel(),
 );
 
 if ($action === 'ajax') {
@@ -87,4 +105,13 @@ if ($action === 'ajax') {
 		$out['status'] = 404;
 	}
 	$out['where'] = $deps['db']->where;
+} elseif ($action === 'sporreleker') {
+	$deps['input']->get = isset($in['get']) ? $in['get'] : array();
+	require $app . '/controllers/Home.php';
+	$home = new Home();
+	$home->sporreleker();
+	$view = end($deps['load']->views);
+	$out['catalog_args'] = $deps['Admin_model']->catalog_args;
+	$out['view'] = $view['name'];
+	$out['quiz_type'] = $view['data']['quiz_type'];
 }

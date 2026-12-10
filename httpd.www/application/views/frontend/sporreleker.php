@@ -14,7 +14,7 @@
 					<a href="<?php echo base_url('home/sporreleker?type=AudioQuiz'); ?>" class="<?php echo $quiz_type=='AudioQuiz' ? 'active' : ''; ?>">AudioQuiz</a>
 					<a href="<?php echo base_url('home/sporreleker?type=VanligQuiz'); ?>" class="<?php echo $quiz_type=='VanligQuiz' ? 'active' : ''; ?>">VanligQuiz</a>
 					<a href="<?php echo base_url('home/sporreleker?type=BildeQuiz'); ?>" class="<?php echo $quiz_type=='BildeQuiz' ? 'active' : ''; ?>">BildeQuiz</a>
-					<a href="<?php echo base_url('home/sporreleker?type=TekstQuiz'); ?>" class="<?php echo $quiz_type=='TekstQuiz' ? 'active' : ''; ?>">TekstQuiz</a>
+					<a href="<?php echo base_url('home/sporreleker?type=Kryssord'); ?>" class="<?php echo $quiz_type=='Kryssord' ? 'active' : ''; ?>">Kryssord</a>
 					<a href="<?php echo base_url('home/sporreleker?type=BilderMusikk'); ?>" class="<?php echo $quiz_type=='BilderMusikk' ? 'active' : ''; ?>">BilderMusikk</a>
 				</div>
 			</div>
@@ -82,7 +82,7 @@
 									</span>
 								</button>
 								<!-- The client's own supplied document symbol (Symbol.png).
-								     PDFs exist for AudioQuiz, BildeQuiz and TekstQuiz (crossword). -->
+								     PDFs exist for every category (see $pdf_paths below). -->
 								<?php if($quiz_locked){ ?>
 								<span class="quiz-lock" title="<?php echo htmlspecialchars(Access_model::message_for($quiz['access']['reason'])); ?>">
 									<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3H9z"/></svg>
@@ -90,7 +90,7 @@
 								</span>
 								<?php }else{ ?>
 								<?php
-									$pdf_paths = array('AudioQuiz' => 'forms', 'VanligQuiz' => 'plain-quiz', 'BildeQuiz' => 'image-quiz', 'BilderMusikk' => 'image-music', 'TekstQuiz' => 'crossword');
+									$pdf_paths = array('AudioQuiz' => 'forms', 'VanligQuiz' => 'plain-quiz', 'BildeQuiz' => 'image-quiz', 'BilderMusikk' => 'image-music', 'Kryssord' => 'crossword');
 								?>
 								<?php if(isset($pdf_paths[$quiz['quiz_type']])){ ?>
 								<a class="quiz-pdf" href="<?php echo isset($quiz['open_url']) ? htmlspecialchars($quiz['open_url'].'?pdf=1') : 'https://api.bestefar.no/api/'.$pdf_paths[$quiz['quiz_type']].'/pdf/'.urlencode($quiz['external_id']); ?>" target="_blank" rel="noopener" title="Skriv ut quiz">
@@ -102,7 +102,7 @@
 								</span>
 								<?php } ?>
 								<!-- Start Quiz on desktop/laptop too, not just the mobile popup -
-								     same ?show=<id> player loading. TekstQuiz has no player yet. -->
+								     same ?show=<id> player loading. Kryssord has no player here yet. -->
 								<?php
 									$player_urls = array(
 										'AudioQuiz'    => 'https://bestefar.no/bestefar-audio/index.html?screen=1&show=%s&autostart=1',
