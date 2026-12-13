@@ -34,12 +34,13 @@ const QUIZ = {
   ],
 };
 
-// Opens the player on the generator Preview copy of `data` (no network).
+// Opens the player on the generator Preview copy of `data` (no network): the Preview
+// link has &preview=1 (generator src/utils/plainQuiz.js plainPreviewUrl).
 async function open(data = QUIZ, opts = {}) {
   const local = memory();
   if (data) local.setItem(player.PREVIEW_KEY, JSON.stringify(data));
   const win = makeWindow(html, {
-    search: opts.search === undefined ? "?show=p1" : opts.search,
+    search: opts.search === undefined ? "?show=p1&preview=1" : opts.search,
     localStorage: local,
     sessionStorage: memory(),
     fetch: opts.fetch || (() => Promise.reject(new TypeError("offline"))),
@@ -52,7 +53,13 @@ async function open(data = QUIZ, opts = {}) {
     win, doc, $,
     screen: () => ["pq-loading", "pq-title", "pq-question", "pq-list", "pq-end"].filter((id) => $(id).classList.contains("active")),
     title: () => $("pq-top-title").textContent,
-    key: (k) => doc.dispatch("keydown", { key: k }),
+    // Presses a key; returns true when the player stopped the browser's own action.
+    key: (k, extra = {}) => {
+      let stopped = false;
+      doc.dispatch("keydown", { key: k, preventDefault() { stopped = true; }, ...extra });
+      return stopped;
+    },
+    cursor: () => $("pq-list-items").children.map((li) => li.children[0].classList.contains("cursor")).indexOf(true),
     swipe: (dx, dy = 0) => {
       $("pq-main").dispatch("touchstart", { touches: [{ clientX: 200, clientY: 300 }] });
       $("pq-main").dispatch("touchend", { changedTouches: [{ clientX: 200 + dx, clientY: 300 + dy }] });
@@ -161,17 +168,15 @@ test("the list: every question with its number, the current one marked; a row op
   assert.strictEqual(p.$("pq-next").hidden, true);
   const rows = p.$("pq-list-items").children.map((li) => li.children[0]);
   assert.deepStrictEqual(rows.map((b) => b.textContent), ["1.Hva er hovedstaden i Norge?", "3.Hvem skrev «Et dukkehjem»?", "17.Hvilket år ble Norge selvstendig?"]);
-  assert.deepStrictEqual(rows.map((b) => b.className), ["", "current", ""]);
+  assert.deepStrictEqual(rows.map((b) => b.className), ["", "current", ""], "no remote frame after a tap");
   p.$("pq-list-btn").click();
   assert.strictEqual(p.title(), "3. Spørsmål", "the list icon again = back");
   p.$("pq-list-btn").click();
   p.$("pq-list-items").children[2].children[0].click();
   assert.strictEqual(p.title(), "17. Spørsmål");
   p.$("pq-list-btn").click();
-  p.key("ArrowRight");
-  assert.deepStrictEqual(p.screen(), ["pq-list"], "→ does nothing in the list");
-  p.key("ArrowLeft");
-  assert.strictEqual(p.title(), "17. Spørsmål");
+  p.$("pq-prev").click();
+  assert.strictEqual(p.title(), "17. Spørsmål", "the left edge = back");
 });
 
 test("Forfatter: 'Forfatter:' + the name under 'Nyttig å vite' when the quiz has one; nothing when it has none", async () => {
@@ -245,4 +250,121 @@ test("a real show from the play route: name, Forfatter and questions as sent by 
   p.$("pq-start").click();
   assert.strictEqual(p.title(), "2. Spørsmål");
   assert.strictEqual(p.$("pq-author-name").textContent, "Kari");
+});
+
+// ── Remote control, client 13 Dec 2026: "It should be navigated the same ways as with
+// ImageQuiz. The QuizMaster will use remote control - 1. arrow left right for: Previous -
+// next 2. Click to show question 3. Arrow down to show 'Nyttig å vite'" ──────────────
+test("remote: ← → previous / next, Enter shows and hides the answer (START on the title)", async () => {
+  const p = await open();
+  assert.ok(p.key("Enter"), "the browser does not also 'click' a focused button");
+  assert.strictEqual(p.title(), "1. Spørsmål", "Enter on the title = START");
+  p.key("Enter");
+  assert.strictEqual(p.$("pq-answer-text").hidden, false, "Enter = the answer");
+  assert.strictEqual(p.$("pq-answer-text").textContent, "Oslo");
+  p.key("Enter");
+  assert.strictEqual(p.$("pq-answer-text").hidden, true, "Enter again hides it");
+  p.key("Enter");
+  p.key("ArrowRight");
+  assert.strictEqual(p.title(), "3. Spørsmål");
+  assert.strictEqual(p.$("pq-answer-text").hidden, true, "the next answer starts hidden");
+  p.key("ArrowLeft");
+  assert.strictEqual(p.title(), "1. Spørsmål");
+});
+
+test("remote: ↓ opens 'Nyttig å vite' and closes it again; ↑ ← → scroll the text meanwhile, no page turn", async () => {
+  const p = await open();
+  p.key("Enter");
+  assert.ok(p.key("ArrowDown"), "no page scroll");
+  assert.ok(p.$("pq-notes").classList.contains("open"), "↓ opens");
+  assert.strictEqual(p.$("pq-notes-body").innerHTML, "<p>Fra 1814</p>");
+  p.key("ArrowRight");
+  assert.strictEqual(p.$("pq-notes-body").scrollTop, 80, "→ scrolls down");
+  p.key("PageDown");
+  assert.strictEqual(p.$("pq-notes-body").scrollTop, 160);
+  p.key("ArrowUp");
+  assert.strictEqual(p.$("pq-notes-body").scrollTop, 80, "↑ scrolls up (ImageQuiz)");
+  p.key("ArrowLeft"); p.key("ArrowLeft");
+  assert.strictEqual(p.$("pq-notes-body").scrollTop, 0, "never above the top");
+  assert.strictEqual(p.title(), "1. Spørsmål", "no page turn while the notes are open");
+  assert.strictEqual(p.$("pq-answer-text").hidden, true);
+  p.key("Enter");
+  assert.strictEqual(p.$("pq-answer-text").hidden, true, "Enter waits too");
+  p.key("ArrowDown");
+  assert.ok(!p.$("pq-notes").classList.contains("open"), "↓ again closes");
+  p.key("ArrowRight");
+  assert.strictEqual(p.title(), "3. Spørsmål");
+  p.key("ArrowDown");
+  assert.ok(!p.$("pq-notes").classList.contains("open"), "question 3 has no notes: ↓ does nothing");
+});
+
+test("remote: ↑ opens the list on the question it came from; ↑ ↓ move the frame, Enter opens, Escape goes back", async () => {
+  const p = await open();
+  p.key("ArrowUp");
+  assert.deepStrictEqual(p.screen(), ["pq-title"], "no list from the title screen (his mockup)");
+  p.key("Enter"); p.key("ArrowRight");
+  p.key("ArrowUp");
+  assert.deepStrictEqual(p.screen(), ["pq-list"]);
+  assert.strictEqual(p.cursor(), 1, "the frame starts on question 3");
+  p.key("ArrowDown");
+  assert.strictEqual(p.cursor(), 2);
+  p.key("ArrowDown");
+  assert.strictEqual(p.cursor(), 2, "stops at the last one");
+  p.key("ArrowUp"); p.key("ArrowLeft"); p.key("ArrowUp");
+  assert.strictEqual(p.cursor(), 0, "← works like ↑ (ImageQuiz), stops at the first one");
+  p.key("ArrowRight");
+  assert.strictEqual(p.cursor(), 1, "→ works like ↓");
+  p.key("Escape");
+  assert.strictEqual(p.title(), "3. Spørsmål", "Escape = back where it was opened");
+  p.key("ArrowUp"); p.key("ArrowDown");
+  p.key("Enter");
+  assert.deepStrictEqual(p.screen(), ["pq-question"]);
+  assert.strictEqual(p.title(), "17. Spørsmål", "Enter opens the framed question");
+  p.$("pq-list-btn").click();
+  assert.strictEqual(p.cursor(), -1, "opened by a tap: no frame");
+  p.key("ArrowUp");
+  assert.strictEqual(p.cursor(), 1, "the first key shows the frame, one up from question 17");
+});
+
+test("remote: the end screen - ↑ the list (frame on the last question), Enter the first question, ← back", async () => {
+  const p = await open();
+  ["Enter", "ArrowRight", "ArrowRight", "ArrowRight"].forEach((k) => p.key(k));
+  assert.deepStrictEqual(p.screen(), ["pq-end"]);
+  p.key("ArrowRight");
+  assert.deepStrictEqual(p.screen(), ["pq-list"], "→ on the end screen = the list (as before)");
+  assert.strictEqual(p.cursor(), 2, "with the frame on the last question");
+  p.key("Escape");
+  p.key("ArrowUp");
+  assert.deepStrictEqual(p.screen(), ["pq-list"]);
+  assert.strictEqual(p.cursor(), 2);
+  p.key("Escape");
+  assert.deepStrictEqual(p.screen(), ["pq-end"]);
+  p.key("Enter");
+  assert.strictEqual(p.title(), "1. Spørsmål", "Gå til første spørsmål");
+  ["ArrowRight", "ArrowRight", "ArrowRight", "ArrowLeft"].forEach((k) => p.key(k));
+  assert.strictEqual(p.title(), "17. Spørsmål");
+});
+
+test("remote: other keys and browser shortcuts are left to the browser", async () => {
+  const p = await open();
+  p.key("Enter");
+  assert.strictEqual(p.key("ArrowLeft", { altKey: true }), false, "Alt+← = the browser's Back");
+  assert.strictEqual(p.key("ArrowRight", { metaKey: true }), false);
+  assert.strictEqual(p.key("ArrowDown", { ctrlKey: true }), false);
+  assert.strictEqual(p.key("Tab"), false);
+  assert.strictEqual(p.key("a"), false);
+  assert.strictEqual(p.title(), "1. Spørsmål");
+  assert.ok(!p.$("pq-notes").classList.contains("open"));
+});
+
+// Client 12 Dec 2026, "Layout typography": the "Nyttig å vite" text was too small on a PC;
+// his mockup has it about twice as big.
+test("Nyttig å vite text: 34 px on a PC / tablet (was 17), 22 px on a phone", () => {
+  const css = (sel, inMedia) => {
+    const part = inMedia ? html.slice(html.indexOf("@media (min-width: 700px)")) : html.slice(0, html.indexOf("@media (min-width: 700px)"));
+    const m = new RegExp(sel.replace(/[.]/g, "\\.") + " \\{([^}]*)\\}").exec(part);
+    return m && /font-size: (\d+)px/.exec(m[1])[1];
+  };
+  assert.strictEqual(css(".pq-notes-body", false), "22");
+  assert.strictEqual(css(".pq-notes-body", true), "34");
 });

@@ -1,9 +1,13 @@
-// Vanlig Quiz (PlainQuiz) player, client 3 Dec 2026; AudioQuiz layout 10 Dec 2026.
-//   index.html?show=<id>[&key=<play key>]
-// The show comes from the backend's key-checked read route (/api/play/plain/<id>),
-// or, for the generator's Preview, from localStorage "pq_preview_json" (same site,
-// same id). Questions are numbered by their page in the generator, so the numbers
-// match the printed answer sheets (1-32).
+// Vanlig Quiz (PlainQuiz) player, client 3 Dec 2026; AudioQuiz layout 10 Dec 2026;
+// remote-control keys as in the ImageQuiz 13 Dec 2026.
+//   index.html?show=<id>[&key=<play key>]       quiz list, Share link
+//   index.html?show=<id>&preview=1              the generator's Preview
+// The show comes from the backend's key-checked read route (/api/play/plain/<id>).
+// Only the generator's Preview (&preview=1) reads the copy it left in localStorage
+// "pq_preview_json" (same site, same id): a copy left by an old Preview must never
+// replace the saved quiz (client 13 Dec: "only 3 questions on PC"). Questions are
+// numbered by their page in the generator, so the numbers match the printed answer
+// sheets (1-32).
 (function (root) {
   "use strict";
 
@@ -88,7 +92,8 @@
         questions: questionsFrom(data),
       };
     };
-    var preview = previewShow(opts.localStorage, showId);
+    var wantsPreview = new URLSearchParams(opts.search || "").get("preview") === "1";
+    var preview = wantsPreview ? previewShow(opts.localStorage, showId) : null;
     if (preview) return Promise.resolve(toQuiz(preview));
     var key = playKey(opts.search, opts.sessionStorage, showId);
     var url = PLAY_API + encodeURIComponent(showId) + (key ? "?key=" + encodeURIComponent(key) : "");
@@ -142,6 +147,8 @@
     var quiz = null;
     var index = -1; // -1 title, 0..n-1 questions, n end
     var view = "loading";
+    var cursor = 0; // the row the remote points at in the list
+    var rows = [];
 
     function show(name) {
       view = name;
@@ -219,6 +226,7 @@
       closeNotes();
       var ul = $("pq-list-items");
       ul.textContent = "";
+      rows = [];
       quiz.questions.forEach(function (q, i) {
         var li = doc.createElement("li");
         var b = doc.createElement("button");
@@ -234,10 +242,20 @@
         b.addEventListener("click", function () { go(i); });
         li.appendChild(b);
         ul.appendChild(li);
+        rows.push(b);
       });
       show("list");
       $("pq-top-title").textContent = topTitle("list");
       sideZones();
+      setCursor(index, false); // starts on the question it was opened from
+    }
+
+    // The remote's ↑ ↓ move a frame over the list rows (ImageQuiz drawer); Enter opens.
+    // The frame shows only once a key is used (a tap on a phone needs none).
+    function setCursor(i, frame) {
+      cursor = Math.max(0, Math.min(rows.length - 1, i));
+      rows.forEach(function (b, j) { b.classList.toggle("cursor", frame && j === cursor); });
+      if (frame && rows[cursor].scrollIntoView) rows[cursor].scrollIntoView({ block: "nearest" });
     }
 
     function openNotes() {
@@ -263,12 +281,44 @@
     $("pq-show-notes").addEventListener("click", openNotes);
     $("pq-notes-close").addEventListener("click", closeNotes);
 
+    // Long notes: the remote scrolls them (most of a screen per press).
+    function scrollNotes(dir) {
+      var body = $("pq-notes-body");
+      var step = dir * Math.max(80, Math.round(body.clientHeight * 0.8));
+      if (body.scrollBy) body.scrollBy({ top: step, behavior: "smooth" });
+      else body.scrollTop = Math.max(0, body.scrollTop + step);
+    }
+
+    // Keys = a remote control (client 13 Dec 2026: "navigated the same ways as with
+    // ImageQuiz", bestefar-image/data/screens/dynamicQuiz.html):
+    //   ← →        previous / next (PageUp / PageDown too: presenter remotes send those)
+    //   Enter      show / hide the answer; START on the title, first question on the end
+    //   ↓          open / close "Nyttig å vite"; while open ↑ ← → scroll it, Escape closes
+    //   ↑          the list of all questions: ↑ ↓ (← →) move, Enter opens, Escape goes back
+    var KEYS = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Enter", "Escape"];
     doc.addEventListener("keydown", function (e) {
-      if (!quiz) return;
-      if (e.key === "Escape") return closeNotes();
-      if (notesOpen()) return;
-      if (e.key === "ArrowRight" || e.key === "PageDown") next();
-      else if (e.key === "ArrowLeft" || e.key === "PageUp") prev();
+      if (!quiz || e.ctrlKey || e.metaKey || e.altKey || KEYS.indexOf(e.key) < 0) return;
+      e.preventDefault(); // no page scroll; Enter does not also "click" the focused button
+      var k = e.key;
+      var back = k === "ArrowLeft" || k === "PageUp";
+      var forward = k === "ArrowRight" || k === "PageDown";
+      if (notesOpen()) {
+        if (k === "ArrowDown" || k === "Escape") closeNotes();
+        else if (forward) scrollNotes(1);
+        else if (back || k === "ArrowUp") scrollNotes(-1);
+      } else if (view === "list") {
+        if (k === "Escape") render();
+        else if (k === "Enter") go(cursor);
+        else setCursor(cursor + (back || k === "ArrowUp" ? -1 : 1), true);
+      } else if (forward) next();
+      else if (back) prev();
+      else if (k === "ArrowUp") { if (view === "question" || view === "end") openList(); }
+      else if (k === "ArrowDown") openNotes();
+      else if (k === "Enter") {
+        if (view === "question") setAnswer($("pq-answer-text").hidden);
+        else go(0); // title: START; end: "Gå til første spørsmål"
+      }
+      if (view === "list") setCursor(cursor, true); // opened by a key (↑, → on the end screen)
     });
 
     // Swipe left/right on phones and tablets.

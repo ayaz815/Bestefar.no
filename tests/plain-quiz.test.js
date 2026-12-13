@@ -209,14 +209,31 @@ test("player: loads from the key-checked play route, with the key", async () => 
   assert.deepStrictEqual([quiz.quizName, quiz.quizInfo, quiz.quizAuthor, quiz.questions.length], ["Fredag", "Om alt", "", 1], "no Forfatter sent = empty");
 });
 
-test("player: generator Preview uses its saved copy for the same id only", async () => {
+test("player: generator Preview (&preview=1) uses its saved copy for the same id only", async () => {
   const local = memory();
   local.setItem(player.PREVIEW_KEY, JSON.stringify({ id: "p1", quizName: "Utkast", screens: [{ page: 1, question: "Q" }] }));
   const noFetch = () => { throw new Error("should not fetch"); };
-  assert.strictEqual((await player.loadQuiz({ showId: "p1", search: "", sessionStorage: memory(), localStorage: local, fetch: noFetch })).quizName, "Utkast");
+  assert.strictEqual((await player.loadQuiz({ showId: "p1", search: "?show=p1&preview=1", sessionStorage: memory(), localStorage: local, fetch: noFetch })).quizName, "Utkast");
   let fetched = false;
-  await player.loadQuiz({ showId: "p2", search: "", sessionStorage: memory(), localStorage: local, fetch: () => { fetched = true; return respond(200, { quizName: "Annen" }); } });
+  await player.loadQuiz({ showId: "p2", search: "?show=p2&preview=1", sessionStorage: memory(), localStorage: local, fetch: () => { fetched = true; return respond(200, { quizName: "Annen" }); } });
   assert.ok(fetched, "another show is fetched");
+});
+
+// Client 13 Dec 2026: "It only show up 3 questions on laptops/PC" - his PC kept the copy
+// of an early Preview (3 questions) and the quiz list opened that instead of the 7 saved.
+test("player: an old Preview copy never replaces the saved quiz when opened from the quiz list or a Share link", async () => {
+  const local = memory();
+  const three = [1, 2, 3].map((n) => ({ page: n, question: "Q" + n, answer: "A" + n }));
+  const seven = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ page: n, question: "Q" + n, answer: "A" + n }));
+  local.setItem(player.PREVIEW_KEY, JSON.stringify({ id: "6b1a", quizName: "Historien", screens: three }));
+  for (const search of ["?show=6b1a", "?show=6b1a&key=k1", "?show=6b1a&preview=0"]) {
+    let asked = 0;
+    const quiz = await player.loadQuiz({ showId: "6b1a", search, sessionStorage: memory(), localStorage: local,
+      fetch: () => { asked++; return respond(200, { quizName: "Historien", screens: seven }); } });
+    assert.strictEqual(asked, 1, search + ": loads the saved quiz");
+    assert.strictEqual(quiz.questions.length, 7, search);
+  }
+  assert.ok(local.m[player.PREVIEW_KEY], "the Preview copy is left alone (the next Preview overwrites it)");
 });
 
 test("player: clear messages for no show, locked (403), unknown (404) and no network", async () => {
@@ -234,7 +251,7 @@ test("player page: the parts the script needs, the catalog button, no-cache rule
   for (const id of ["pq-app", "pq-catalog", "pq-list-btn", "pq-top-title", "pq-title", "pq-quiz-name", "pq-start", "pq-question", "pq-question-box", "pq-question-text", "pq-answer-box", "pq-answer-hint", "pq-answer-text", "pq-show-notes", "pq-author", "pq-author-name", "pq-list", "pq-list-items", "pq-end", "pq-restart", "pq-end-list", "pq-prev", "pq-next", "pq-notes", "pq-notes-close", "pq-notes-body", "pq-message", "pq-main", "pq-loading"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
-  assert.match(html, /<script src="\.\/data\/plain\.js\?v=20261211"><\/script>/, "new script version, so browsers load the new player");
+  assert.match(html, /<script src="\.\/data\/plain\.js\?v=20261213"><\/script>/, "new script version, so browsers load the new player");
   assert.match(html, /100svh/, "phone height without the address-bar jump");
   // Found in the browser 7 Dec: the flex parts ignored the hidden attribute.
   assert.match(html, /\[hidden\] \{ display: none !important; \}/);
