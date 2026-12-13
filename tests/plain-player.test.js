@@ -368,3 +368,42 @@ test("Nyttig å vite text: 34 px on a PC / tablet (was 17), 22 px on a phone", (
   assert.strictEqual(css(".pq-notes-body", false), "22");
   assert.strictEqual(css(".pq-notes-body", true), "34");
 });
+
+// Client 13 Dec 2026: "last page ... is not responsive and also text is coming out, it must
+// be exact as per design" - the design is the AudioQuiz end page
+// (bestefar-audio/data/screens/screen17.html). Measured in Chrome: at 390 x 664 every part
+// sits where it sits there; from 280 x 500 to 2560 x 1300 and landscape nothing leaves the page.
+test("end page = the AudioQuiz end page: thin yellow bars, no title or ↑; normal bar again elsewhere", async () => {
+  const p = await open();
+  const view = () => p.$("pq-app").getAttribute("data-view");
+  assert.strictEqual(view(), "title");
+  ["Enter", "ArrowRight", "ArrowRight", "ArrowRight"].forEach((k) => p.key(k));
+  assert.strictEqual(view(), "end");
+  p.$("pq-restart").click();
+  assert.strictEqual(view(), "question");
+  p.key("ArrowUp");
+  assert.strictEqual(view(), "list");
+  const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+  assert.match(css, /\.pq-app\[data-view="end"\] \.pq-top \{ min-height: 0; height: calc\(26px \+ env\(safe-area-inset-top, 0px\)\); padding: 0; \}/, "thin top bar (26 px, as drawn there)");
+  assert.match(css, /\.pq-app\[data-view="end"\] \.pq-top > \* \{ display: none; \}/, "no 'Vanlig Quiz', no ↑, no list icon");
+  assert.match(css, /\.pq-app\[data-view="end"\] \.pq-bottom \{ height: calc\(26px \+ env\(safe-area-inset-bottom, 0px\)\); \}/);
+});
+
+test("end page sizes: the design's 390 x 664 sizes times one unit that fits width and height, never a scrollbar", () => {
+  const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+  const end = css.slice(css.indexOf("/* End: exactly the AudioQuiz end page"), css.indexOf(".pq-message {"));
+  assert.ok(end.length > 500, "the end page rules");
+  assert.match(end, /--s: min\(calc\(min\(100vw, 900px\) \/ 390\), calc\(\(100vh - var\(--bars\)\) \/ 612\)\);/, "width / 390 or height between the bars / 612, the smaller");
+  assert.match(end, /@supports \(height: 100svh\) \{\s*#pq-end \{ --s: min\(calc\(min\(100vw, 900px\) \/ 390\), calc\(\(100svh - var\(--bars\)\) \/ 612\)\); \}/, "phones: the visible height");
+  assert.match(end, /#pq-end \{[^}]*overflow: hidden;/, "it fits, so no scrolling");
+  const sizes = {
+    "Ferdig! / Du har nå to valg (text-4xl)": /\.pq-end-head p \{[^}]*font-size: calc\(36 \* var\(--s\)\); line-height: calc\(40 \* var\(--s\)\);/,
+    "Gå til første spørsmål, Eller (text-3xl)": /\.pq-end-choice \{[^}]*font-size: calc\(30 \* var\(--s\)\); line-height: calc\(36 \* var\(--s\)\);/,
+    "my-7 around the first choice": /#pq-restart \{ margin: calc\(28 \* var\(--s\)\) 0; \}/,
+    "Bestefar.no: full width minus 5% each side": /\.pq-end-choice \.logo \{ width: calc\(351 \* var\(--s\)\); height: auto; \}/,
+    "hand w-[35%], rotate-12": /\.pq-end-choice \.hand \{ width: calc\(136\.5 \* var\(--s\)\); height: auto; transform: rotate\(12deg\); \}/,
+    "small hand w-[25%]": /\.pq-end-choice \.hand\.small \{ width: calc\(97\.5 \* var\(--s\)\); \}/,
+  };
+  for (const [what, re] of Object.entries(sizes)) assert.match(end, re, what);
+  assert.ok(!/font-size: \d+px|max-width: \d+px|overflow-y: auto/.test(end), "no fixed sizes that can spill out");
+});

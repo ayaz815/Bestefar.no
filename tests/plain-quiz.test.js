@@ -251,7 +251,7 @@ test("player page: the parts the script needs, the catalog button, no-cache rule
   for (const id of ["pq-app", "pq-catalog", "pq-list-btn", "pq-top-title", "pq-title", "pq-quiz-name", "pq-start", "pq-question", "pq-question-box", "pq-question-text", "pq-answer-box", "pq-answer-hint", "pq-answer-text", "pq-show-notes", "pq-author", "pq-author-name", "pq-list", "pq-list-items", "pq-end", "pq-restart", "pq-end-list", "pq-prev", "pq-next", "pq-notes", "pq-notes-close", "pq-notes-body", "pq-message", "pq-main", "pq-loading"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
-  assert.match(html, /<script src="\.\/data\/plain\.js\?v=20261213"><\/script>/, "new script version, so browsers load the new player");
+  assert.match(html, /<script src="\.\/data\/plain\.js\?v=20261213b"><\/script>/, "new script version, so browsers load the new player");
   assert.match(html, /100svh/, "phone height without the address-bar jump");
   // Found in the browser 7 Dec: the flex parts ignored the hidden attribute.
   assert.match(html, /\[hidden\] \{ display: none !important; \}/);

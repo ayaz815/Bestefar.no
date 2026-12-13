@@ -13,7 +13,9 @@
            question  bar "1. Spørsmål" with ↑ and the list, question (black), "Svaret" (yellow),
                      answer (black, shown on a tap like the AudioQuiz), "Nyttig å vite", Forfatter
            notes     slides up: blue ↓ to close, notes on yellow
-           end       "Ferdig! Du har nå to valg": first question, or the list of all questions
+           end       exactly the AudioQuiz end page (screen17.html): thin yellow bars, "Ferdig! Du har
+                     nå to valg", first question, or the list of all questions; scaled to fit
+                     every screen (client 13 Dec)
          Previous / next: the left and right edge of the screen, a swipe, or the arrow keys
          (as in the AudioQuiz). A remote control works as in the ImageQuiz (client 13 Dec):
          ← → previous / next, Enter the answer, ↓ "Nyttig å vite", ↑ the list.
@@ -133,13 +135,31 @@
       .pq-list button.cursor { background: #222; outline: 3px solid var(--yellow); outline-offset: -3px; } /* the remote's row */
       .pq-list .n { font-weight: bold; margin-right: .35em; }
 
-      /* End: the AudioQuiz end screen ("Ferdig! Du har nå to valg"). */
-      #pq-end { align-items: center; justify-content: center; gap: 4%; padding: 4% 0; overflow-y: auto; text-align: center; }
-      .pq-end-head p { margin: 0; font-family: "AgencyR", sans-serif; font-size: 36px; line-height: 1.15; color: var(--yellow); }
-      .pq-end-choice { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; font-family: "AgencyR", sans-serif; font-size: 30px; line-height: 1.15; color: var(--yellow); }
-      .pq-end-choice .logo { width: 90%; max-width: 640px; height: auto; }
-      .pq-end-choice .hand { width: 35%; max-width: 160px; height: auto; transform: rotate(12deg); margin: 2% 0; }
-      .pq-end-choice .hand.small { width: 25%; max-width: 120px; }
+      /* End: exactly the AudioQuiz end page (bestefar-audio/data/screens/screen17.html): thin
+         yellow bars without title, "Ferdig!" / "Du har nå to valg", Bestefar.no + hand + "Gå til
+         første spørsmål", "Eller" / "se listen over alle" + small hand. Its sizes at 390 x 664
+         (612 px between the bars) times one unit --s that fits both the width and the height,
+         so the whole page always fits: phone, tablet, PC, landscape (client 13 Dec 2026). */
+      .pq-app[data-view="end"] .pq-top { min-height: 0; height: calc(26px + env(safe-area-inset-top, 0px)); padding: 0; }
+      .pq-app[data-view="end"] .pq-top > * { display: none; }
+      .pq-app[data-view="end"] .pq-bottom { height: calc(26px + env(safe-area-inset-bottom, 0px)); }
+      #pq-end {
+        --bars: calc(52px + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)); /* 2 x 26 px, as drawn there */
+        --s: min(calc(min(100vw, 900px) / 390), calc((100vh - var(--bars)) / 612));
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        text-align: center;
+      }
+      @supports (height: 100svh) {
+        #pq-end { --s: min(calc(min(100vw, 900px) / 390), calc((100svh - var(--bars)) / 612)); }
+      }
+      .pq-end-head p { margin: 0; font-family: "AgencyR", sans-serif; font-size: calc(36 * var(--s)); line-height: calc(40 * var(--s)); color: var(--yellow); }
+      .pq-end-choice { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; font-family: "AgencyR", sans-serif; font-size: calc(30 * var(--s)); line-height: calc(36 * var(--s)); color: var(--yellow); }
+      #pq-restart { margin: calc(28 * var(--s)) 0; }
+      .pq-end-choice .logo { width: calc(351 * var(--s)); height: auto; }
+      .pq-end-choice .hand { width: calc(136.5 * var(--s)); height: auto; transform: rotate(12deg); }
+      .pq-end-choice .hand.small { width: calc(97.5 * var(--s)); }
 
       .pq-message { margin: auto; max-width: 30em; padding: 0 6%; text-align: center; font-size: 18px; line-height: 1.5; color: #ddd; }
 
@@ -254,6 +274,6 @@
       <button type="button" class="pq-side right" id="pq-next" aria-label="Neste" hidden></button>
 
     </div>
-    <script src="./data/plain.js?v=20261213"></script>
+    <script src="./data/plain.js?v=20261213b"></script>
   </body>
 </html>

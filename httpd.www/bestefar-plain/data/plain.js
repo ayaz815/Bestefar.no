@@ -152,6 +152,7 @@
 
     function show(name) {
       view = name;
+      $("pq-app").setAttribute("data-view", name); // the end page has thin bars (index.html)
       ["pq-loading", "pq-title", "pq-question", "pq-list", "pq-end"].forEach(function (id) {
         $(id).classList.toggle("active", id === "pq-" + name);
       });
