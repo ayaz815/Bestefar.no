@@ -12,7 +12,9 @@
            title     yellow bar "Vanlig Quiz" with ↑, Quiz icon, Bestefar.no logo, quiz name, START
            question  bar "1. Spørsmål" with ↑ and the list, question (black), "Svaret" (yellow),
                      answer (black, shown on a tap like the AudioQuiz), "Nyttig å vite", Forfatter
-           notes     slides up: blue ↓ to close, notes on yellow
+           notes     slides up right under the top bar, on yellow; a tap on the top title
+                     ("3. Spørsmål") closes it (client 16 Dec, "Correction 2.pdf": the black
+                     strip with the blue ↓ took too much of the top space)
            end       exactly the AudioQuiz end page (screen17.html): thin yellow bars, "Ferdig! Du har
                      nå to valg", first question, or the list of all questions; scaled to fit
                      every screen (client 13 Dec)
@@ -180,8 +182,7 @@
         transition: transform .3s ease, visibility 0s linear .3s;
       }
       .pq-notes.open { transform: none; visibility: visible; transition: transform .3s ease; }
-      .pq-notes-head { flex-shrink: 0; display: flex; justify-content: center; padding: 5% 0 3%; background: #000; }
-      .pq-notes-close { width: 5rem; padding: 12px 0; border: 0; background: var(--blue); color: #fff; font-size: 26px; line-height: 1; cursor: pointer; }
+      .pq-app.pq-notes-open .pq-top-title { cursor: pointer; } /* "Click here for exit!" (his Correction 2) */
       .pq-notes-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 18px 7% calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--yellow); color: #000; font-size: 22px; line-height: 1.4; }
       .pq-notes-body p { margin: 0 0 .5em; }
       .pq-notes-body img { max-width: 100%; height: auto; }
@@ -261,9 +262,6 @@
 
         <!-- Over the screen below the top bar (the bar stays, as in his mockup). -->
         <div class="pq-notes" id="pq-notes" role="dialog" aria-modal="true" aria-label="Nyttig å vite">
-          <div class="pq-notes-head">
-            <button type="button" class="pq-notes-close" id="pq-notes-close" aria-label="Lukk">&#x2193;</button>
-          </div>
           <div class="pq-notes-body" id="pq-notes-body"></div>
         </div>
       </main>
@@ -274,6 +272,6 @@
       <button type="button" class="pq-side right" id="pq-next" aria-label="Neste" hidden></button>
 
     </div>
-    <script src="./data/plain.js?v=20261213b"></script>
+    <script src="./data/plain.js?v=20261216"></script>
   </body>
 </html>

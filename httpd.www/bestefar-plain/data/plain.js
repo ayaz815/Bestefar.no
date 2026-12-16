@@ -265,8 +265,14 @@
       $("pq-notes-body").innerHTML = q.cleanNotes;
       $("pq-notes-body").scrollTop = 0;
       $("pq-notes").classList.add("open");
+      $("pq-app").classList.add("pq-notes-open");
+      $("pq-top-title").setAttribute("title", "Lukk");
     }
-    function closeNotes() { $("pq-notes").classList.remove("open"); }
+    function closeNotes() {
+      $("pq-notes").classList.remove("open");
+      $("pq-app").classList.remove("pq-notes-open");
+      $("pq-top-title").setAttribute("title", "");
+    }
     function notesOpen() { return $("pq-notes").classList.contains("open"); }
 
     $("pq-catalog").addEventListener("click", goCatalog);
@@ -280,7 +286,9 @@
       setAnswer($("pq-answer-text").hidden);
     });
     $("pq-show-notes").addEventListener("click", openNotes);
-    $("pq-notes-close").addEventListener("click", closeNotes);
+    // "Nyttig å vite" has no close button of its own: a tap on the top title closes it
+    // (client 16 Dec, "Correction 2.pdf": "Click here for exit!"); ↓ and Escape too.
+    $("pq-top-title").addEventListener("click", function () { if (notesOpen()) closeNotes(); });
 
     // Long notes: the remote scrolls them (most of a screen per press).
     function scrollNotes(dir) {

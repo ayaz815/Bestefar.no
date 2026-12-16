@@ -248,10 +248,10 @@ test("player: clear messages for no show, locked (403), unknown (404) and no net
 
 test("player page: the parts the script needs, the catalog button, no-cache rule, script version", () => {
   const html = read("httpd.www/bestefar-plain/index.html");
-  for (const id of ["pq-app", "pq-catalog", "pq-list-btn", "pq-top-title", "pq-title", "pq-quiz-name", "pq-start", "pq-question", "pq-question-box", "pq-question-text", "pq-answer-box", "pq-answer-hint", "pq-answer-text", "pq-show-notes", "pq-author", "pq-author-name", "pq-list", "pq-list-items", "pq-end", "pq-restart", "pq-end-list", "pq-prev", "pq-next", "pq-notes", "pq-notes-close", "pq-notes-body", "pq-message", "pq-main", "pq-loading"]) {
+  for (const id of ["pq-app", "pq-catalog", "pq-list-btn", "pq-top-title", "pq-title", "pq-quiz-name", "pq-start", "pq-question", "pq-question-box", "pq-question-text", "pq-answer-box", "pq-answer-hint", "pq-answer-text", "pq-show-notes", "pq-author", "pq-author-name", "pq-list", "pq-list-items", "pq-end", "pq-restart", "pq-end-list", "pq-prev", "pq-next", "pq-notes", "pq-notes-body", "pq-message", "pq-main", "pq-loading"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
-  assert.match(html, /<script src="\.\/data\/plain\.js\?v=20261213b"><\/script>/, "new script version, so browsers load the new player");
+  assert.match(html, /<script src="\.\/data\/plain\.js\?v=20261216"><\/script>/, "new script version, so browsers load the new player");
   assert.match(html, /100svh/, "phone height without the address-bar jump");
   // Found in the browser 7 Dec: the flex parts ignored the hidden attribute.
   assert.match(html, /\[hidden\] \{ display: none !important; \}/);
@@ -272,8 +272,7 @@ test("player page: the AudioQuiz layout from his 10 Dec mockup (same pictures an
   assert.match(html, /src="\.\/data\/assets\/plainquiz\.png"[\s\S]*src="\.\/data\/assets\/logo\.jpg"[\s\S]*id="pq-quiz-name"[\s\S]*id="pq-start"[\s\S]*start-button\.png/, "title: icon, Bestefar.no, quiz name, START");
   assert.match(html, /id="pq-question-box"[\s\S]*<h2 class="pq-svaret">Svaret<\/h2>[\s\S]*id="pq-answer-box"[\s\S]*Trykk her for å se svaret[\s\S]*id="pq-show-notes"[\s\S]*vite\.jpg[\s\S]*Forfatter:/, "question, Svaret, answer, Nyttig å vite, Forfatter");
   assert.match(html, /<p>Ferdig!<\/p><p>Du har nå to valg<\/p>[\s\S]*Gå til første spørsmål[\s\S]*<span>Eller<\/span>[\s\S]*se listen over alle/, "end screen like the AudioQuiz");
-  assert.match(html, /class="pq-notes-close" id="pq-notes-close" aria-label="Lukk">&#x2193;</, "blue ↓ closes the notes");
-  assert.match(html, /\.pq-notes-close \{[^}]*background: var\(--blue\)/);
+  assert.ok(!/pq-notes-close/.test(html), "no blue ↓ strip (his Correction 2, 16 Dec): the top title closes the notes");
   assert.match(html, /\.pq-side \{ position: absolute; top: 0; bottom: 0; z-index: 20; width: 10%;/, "previous/next = the 10% edges");
   assert.match(html, /\.pq-top \{[^}]*z-index: 30;/, "↑ and the list icon stay above the edges");
   const main = html.slice(html.indexOf('<main class="pq-main"'), html.indexOf("</main>"));

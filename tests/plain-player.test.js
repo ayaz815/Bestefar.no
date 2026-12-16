@@ -193,7 +193,7 @@ test("Forfatter: 'Forfatter:' + the name under 'Nyttig å vite' when the quiz ha
   assert.strictEqual(r.$("pq-author").hidden, true, "quizzes saved before the field read as empty");
 });
 
-test("Nyttig å vite: the button only when the question has notes; slides up, closes with ↓ or Escape; arrows wait while open", async () => {
+test("Nyttig å vite: the button only when the question has notes; slides up, closes with a tap on the top title or Escape; arrows wait while open", async () => {
   const p = await open();
   p.$("pq-start").click();
   assert.strictEqual(p.$("pq-show-notes").hidden, false);
@@ -203,8 +203,8 @@ test("Nyttig å vite: the button only when the question has notes; slides up, cl
   p.key("ArrowRight");
   p.swipe(-150);
   assert.strictEqual(p.title(), "1. Spørsmål", "no page turn behind the notes");
-  p.$("pq-notes-close").click();
-  assert.ok(!p.$("pq-notes").classList.contains("open"), "↓ closes");
+  p.$("pq-top-title").click();
+  assert.ok(!p.$("pq-notes").classList.contains("open"), "a tap on '1. Spørsmål' closes");
   p.$("pq-show-notes").click();
   p.key("Escape");
   assert.ok(!p.$("pq-notes").classList.contains("open"), "Escape closes");
@@ -406,4 +406,38 @@ test("end page sizes: the design's 390 x 664 sizes times one unit that fits widt
   };
   for (const [what, re] of Object.entries(sizes)) assert.match(end, re, what);
   assert.ok(!/font-size: \d+px|max-width: \d+px|overflow-y: auto/.test(end), "no fixed sizes that can spill out");
+});
+
+// Client 16 Dec 2026, "Correction 2.pdf": the black strip with the blue ↓ "takes too much of
+// the Top space"; his solution: the notes right under the top bar, and "Click here for exit!"
+// on the top title ("3. Spørsmål").
+test("Correction 2: no black strip or blue ↓ in 'Nyttig å vite'; a tap on the top title closes it", async () => {
+  assert.ok(!/pq-notes-head|pq-notes-close|&#x2193;/.test(html), "no strip, no ↓ button");
+  const notes = html.slice(html.indexOf('<div class="pq-notes"'), html.indexOf("</main>"));
+  assert.match(notes, /^<div class="pq-notes" id="pq-notes"[^>]*>\s*<div class="pq-notes-body" id="pq-notes-body"><\/div>\s*<\/div>/, "only the text, right under the top bar");
+  assert.match(html, /\.pq-app\.pq-notes-open \.pq-top-title \{ cursor: pointer; \}/);
+  const p = await open();
+  p.key("Enter");
+  p.$("pq-top-title").click();
+  assert.deepStrictEqual(p.screen(), ["pq-question"], "a tap on the title does nothing while the notes are closed");
+  assert.strictEqual(p.$("pq-app").classList.contains("pq-notes-open"), false);
+  p.$("pq-show-notes").click();
+  assert.ok(p.$("pq-notes").classList.contains("open"));
+  assert.strictEqual(p.$("pq-app").classList.contains("pq-notes-open"), true, "the title shows a hand pointer");
+  assert.strictEqual(p.$("pq-top-title").getAttribute("title"), "Lukk");
+  assert.strictEqual(p.title(), "1. Spørsmål", "the bar keeps the question number");
+  p.$("pq-top-title").click();
+  assert.ok(!p.$("pq-notes").classList.contains("open"), "Click here for exit!");
+  assert.strictEqual(p.$("pq-app").classList.contains("pq-notes-open"), false);
+  assert.strictEqual(p.$("pq-top-title").getAttribute("title"), "");
+  assert.deepStrictEqual(p.screen(), ["pq-question"]);
+  assert.strictEqual(p.title(), "1. Spørsmål", "same question");
+  p.key("ArrowDown");
+  p.key("ArrowRight");
+  assert.ok(p.$("pq-notes").classList.contains("open"), "→ only scrolls while open");
+  p.key("ArrowDown");
+  assert.ok(!p.$("pq-notes").classList.contains("open"), "the remote's ↓ still closes it");
+  p.key("ArrowDown");
+  p.$("pq-next").click();
+  assert.strictEqual(p.$("pq-app").classList.contains("pq-notes-open"), false, "a new question closes them");
 });
