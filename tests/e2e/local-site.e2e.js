@@ -3,7 +3,15 @@
 // and admin: register -> admin approves and sets access -> customer opens the catalog,
 // presses Start, orders. Shows and their tags come from the live backend (read-only).
 //
+//   export BF_MAIL_CAPTURE=<a file outside the repo>
+//   (cd httpd.www && php -d "sendmail_path=sh -c 'cat >> $BF_MAIL_CAPTURE' sh" -S localhost:8888)
 //   node tests/e2e/local-site.e2e.js
+//
+// The sendmail_path is required (19 Dec 2026): config/development/email.php points SMTP
+// at a closed port, so every e-mail falls back to PHP mail(), which would otherwise hand
+// test e-mails to this Mac's own mail system (the local admin_emails are real addresses).
+// The script refuses to run unless the server on :8888 writes mail to BF_MAIL_CAPTURE.
+// (sh -c: PHP adds "-f support@bestefar.no" to the command; plain cat would refuse it.)
 //
 // Not part of `node --test tests/*.test.js`: it needs the local server and it ADDS
 // rows (new zz-e2e-* customers, their grants and orders) to the local scratch
@@ -21,7 +29,25 @@ const SWITCH_FILE = path.join(app, "config", "development", "access.php");
 
 const dbName = (fs.readFileSync(path.join(app, "config", "development", "database.php"), "utf8").match(/'database'\s*=>\s*'([^']+)'/) || [])[1];
 if (dbName !== "bestefar_m3test") throw new Error(`refusing to run: local database is ${dbName}, expected bestefar_m3test`);
+const MAIL_CAPTURE = process.env.BF_MAIL_CAPTURE || "";
+const serverCommand = (() => {
+  try {
+    const pid = execFileSync("lsof", ["-nP", "-t", "-iTCP:8888", "-sTCP:LISTEN"], { encoding: "utf8" }).trim().split("\n")[0];
+    return execFileSync("ps", ["-o", "command=", "-p", pid], { encoding: "utf8" }).trim();
+  } catch { return ""; }
+})();
+if (!MAIL_CAPTURE || !/sendmail_path=sh -c 'cat >> /.test(serverCommand) || !serverCommand.includes(`cat >> ${MAIL_CAPTURE}'`)) {
+  throw new Error(`refusing to run: e-mails must go to a file. Set BF_MAIL_CAPTURE and start the server with php -d "sendmail_path=sh -c 'cat >> $BF_MAIL_CAPTURE' sh" -S localhost:8888 (found: ${serverCommand || "no server on :8888"})`);
+}
 const sql = (q) => execFileSync("mysql", ["-N", "-B", dbName, "-e", q], { encoding: "utf8" }).trim();
+// Mail written to the capture file since `from` (bytes), one entry per mail() call.
+const capturedSince = (from) => (fs.existsSync(MAIL_CAPTURE) ? fs.readFileSync(MAIL_CAPTURE).subarray(from).toString("utf8") : "");
+const captureSize = () => (fs.existsSync(MAIL_CAPTURE) ? fs.statSync(MAIL_CAPTURE).size : 0);
+// The site's clock (config.php: America/Los_Angeles) names the e-mail error log.
+const emailLog = () => path.join(app, "logs", `email-${new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" })}.php`);
+const readLog = () => (fs.existsSync(emailLog()) ? fs.readFileSync(emailLog(), "utf8") : "");
+// "=?UTF-8?Q?Bekreftelse_p=C3=A5?=" -> "Bekreftelse på" (subjects are Q-encoded).
+const decodeQ = (s) => s.replace(/=\?UTF-8\?Q\?([^?]*)\?=\s*/gi, (_, q) => Buffer.from(q.replace(/_/g, " ").replace(/=([0-9A-F]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))), "latin1").toString("utf8"));
 const adminPassword = fs.readFileSync(path.join(app, "config", "development", "TEST_ACCOUNTS.txt"), "utf8").match(/zz-admin@test\.local .*password:\s*(\S+)/)[1];
 
 class Browser {
@@ -161,6 +187,34 @@ async function catalogRows(browser) {
       assert.match(r.location || "", /home\/bestilling\/sendt/);
       assert.strictEqual(sql(`select concat(plan,'/',price,'/',status) from orders where users_id=${testAudio.id}`), "all_shows/2900/new");
       expectRows((await catalogRows(testBrowser)).rows, (r) => (r.category === "AudioQuiz" ? "open" : "Låst"));
+    });
+    await check("A. '3 quizer i 3 dager (kr 210)' (client 19 Dec): 3 pickers, no held-back types; 3 quizzes saved; both order e-mails sent (SMTP fails here -> PHP mail(), error logged without the password)", async () => {
+      const form = await testBrowser.go("/home/bestilling");
+      assert.match(form.html, /3 quizer i 3 dager \(kr 210\)/);
+      assert.doesNotMatch(form.html, /2 quizer i 3 dager|kr 150\)/, "the old plan is gone");
+      assert.strictEqual([...form.html.matchAll(/<select class="form-control" name="shows\[\]"/g)].length, 3, "3 pickers");
+      const values = [...new Set([...form.html.matchAll(/<option value="([a-z]+:[^"]+)"/g)].map((m) => m[1]))];
+      assert.deepStrictEqual([...new Set(values.map((v) => v.split(":")[0]))].sort(), ["audio", "image", "plain"], "only AudioQuiz, VanligQuiz, BildeQuiz to pick");
+      const pick = ["audio", "plain", "image"].map((t) => values.find((v) => v.startsWith(t + ":")));
+      const mailFrom = captureSize();
+      const logBefore = readLog().length;
+      const r = await testBrowser.go("/home/bestilling", [["plan", "per_show"], ...pick.map((v) => ["shows[]", v]), ["start_date", ""], ["comment", "E2E 3x"]]);
+      assert.match(r.location || "", /home\/bestilling\/sendt/);
+      const row = sql(`select concat(plan,'/',price,'/',status,'|',shows) from orders where users_id=${testAudio.id} and plan='per_show'`);
+      assert.match(row, /^per_show\/210\/new\|/);
+      for (const v of pick) assert.ok(row.includes(v), `saved ${v}`);
+      const mails = decodeQ(capturedSince(mailFrom));
+      assert.strictEqual((mails.match(/^To: /gm) || []).length, 2, "two e-mails: the admins and the customer");
+      assert.match(mails, /Subject: NY BESTILLING/);
+      assert.match(mails, /Subject: Bekreftelse på bestilling/);
+      assert.ok(mails.includes(`To: ${testAudio.email}`), "the customer gets the copy");
+      assert.ok(mails.includes("E2E 3x") && mails.includes("kr 210"), "the order summary is in the e-mail");
+      const log = readLog().slice(logBefore);
+      assert.match(log, /"NY BESTILLING" smtp failed: .* -> sent with PHP mail\(\) instead\n/);
+      assert.match(log, /"Bekreftelse på bestilling" smtp failed: .* -> sent with PHP mail\(\) instead\n/);
+      assert.ok(readLog().startsWith("<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>\n"), "the log cannot be opened from the web");
+      const secret = (fs.readFileSync(path.join(app, "config", "email_secret.php"), "utf8").match(/smtp_pass'\]\s*=\s*'([^']*)'/) || [])[1];
+      assert.ok(secret && !log.includes(secret) && !log.includes(Buffer.from(secret).toString("base64")), "no SMTP password in the log");
     });
 
     const inactiveTest = await register("test-not-paid");

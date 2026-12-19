@@ -769,20 +769,26 @@
 		// the caller has already saved its data.
 		function send_site_email($to, $subject, $html){
 			$this->load->library('email');
-			if($this->compose_and_send($to, $subject, $html)){
-				return TRUE;
+			// The site shows PHP errors (index.php, development). A warning from a failed send
+			// (fsockopen, "Sendmail exited ...") printed before redirect() would stop the
+			// thank-you page, so none is shown while sending; the error goes to the log below.
+			$display = ini_set('display_errors', '0');
+			$sent = $this->compose_and_send($to, $subject, $html);
+			if(!$sent){
+				$protocol = $this->email->protocol;
+				$error = $this->email->print_debugger(array());
+				$outcome = 'not sent';
+				if($protocol === 'smtp'){
+					$this->email->initialize(array('protocol' => 'mail'));
+					$sent = $this->compose_and_send($to, $subject, $html);
+					$outcome = $sent ? 'sent with PHP mail() instead' : 'PHP mail() failed too: ' . $this->email->print_debugger(array());
+					$this->email->initialize(array('protocol' => $protocol));
+				}
+				$this->log_email_failure($subject, $protocol, $error, $outcome);
 			}
-			$protocol = $this->email->protocol;
-			$error = $this->email->print_debugger(array());
-			$sent = FALSE;
-			$outcome = 'not sent';
-			if($protocol === 'smtp'){
-				$this->email->initialize(array('protocol' => 'mail'));
-				$sent = $this->compose_and_send($to, $subject, $html);
-				$outcome = $sent ? 'sent with PHP mail() instead' : 'PHP mail() failed too: ' . $this->email->print_debugger(array());
-				$this->email->initialize(array('protocol' => $protocol));
+			if($display !== FALSE){
+				ini_set('display_errors', $display);
 			}
-			$this->log_email_failure($subject, $protocol, $error, $outcome);
 			return $sent;
 		}
 

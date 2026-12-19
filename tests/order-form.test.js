@@ -260,6 +260,19 @@ test("SMTP fails: the same e-mail goes out with PHP mail(), and the SMTP error i
   assert.strictEqual(log2.trim().split("\n").length, 3);
 });
 
+// Found 19 Dec 2026 (local run): the site shows PHP errors, and when SMTP and mail() both
+// failed, mail()'s warning was printed before redirect(), so the customer got a warning page
+// instead of the thank-you page. No warning is shown while sending; it goes to the log.
+test("a failed send never shows PHP warnings to the customer; the site's error display is back afterwards", () => {
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "mail-"));
+  fs.mkdirSync(path.join(dir, "logs"));
+  for (const [scenario, tries] of [[{ smtp_fails: true }, 2], [{ mail_fails: true }, 2], [{}, 1]]) {
+    const out = harness("mail", { ...scenario, to: "k@example.no", subject: "T", html: "x", apppath: dir });
+    assert.deepStrictEqual(out.display_at_send, Array(tries).fill("0"), JSON.stringify(scenario));
+    assert.strictEqual(out.display_after, "1", JSON.stringify(scenario));
+  }
+});
+
 test("REGRESSION: registration e-mail texts and admin lookup unchanged", () => {
   const model = read("models/Admin_model.php");
   assert.match(model, /takk for registreringen din\./);

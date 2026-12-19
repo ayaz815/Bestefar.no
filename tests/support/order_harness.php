@@ -54,7 +54,7 @@ class FakeDb {
 class FakeEmail {
 	// $fail: every send fails; $fail_protocols: sends with these protocols fail (e.g. only 'smtp').
 	public $sent = array(), $fail = false, $fail_protocols = array(), $current = array(), $loads = 0;
-	public $protocol = 'smtp', $smtp_pass = 'Pw-secret1', $protocols_tried = array();
+	public $protocol = 'smtp', $smtp_pass = 'Pw-secret1', $protocols_tried = array(), $display_at_send = array();
 	function initialize($config) { foreach ($config as $k => $v) $this->$k = $v; $this->clear(); }
 	function clear() { $this->current = array(); }
 	function from($a, $n) { $this->current['from'] = $a; }
@@ -63,6 +63,7 @@ class FakeEmail {
 	function message($m) { $this->current['message'] = $m; }
 	function send($auto_clear = TRUE) {
 		$this->protocols_tried[] = $this->protocol;
+		$this->display_at_send[] = ini_get('display_errors'); // a real failed send warns here
 		if ($this->fail || in_array($this->protocol, $this->fail_protocols, true)) return false;
 		$this->sent[] = $this->current + array('protocol' => $this->protocol);
 		return true;
@@ -96,6 +97,7 @@ class Access_model {
 	const CATALOG_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz');
 }
 
+ini_set('display_errors', '1'); // like the site (index.php, development)
 $db = new FakeDb(isset($in['tables']) ? $in['tables'] : array());
 $email = new FakeEmail(); $email->fail = !empty($in['mail_fails']);
 if (!empty($in['smtp_fails'])) $email->fail_protocols = array('smtp');
@@ -141,6 +143,8 @@ $out['updates'] = $db->updates;
 $out['sent'] = $email->sent;
 $out['protocols_tried'] = $email->protocols_tried;
 $out['protocol_after'] = $email->protocol;
+$out['display_at_send'] = $email->display_at_send;
+$out['display_after'] = ini_get('display_errors');
 $out['library_loads'] = $email->loads;
 $out['logged'] = $logged;
 echo json_encode($out);
