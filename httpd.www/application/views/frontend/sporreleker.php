@@ -1,5 +1,11 @@
 <?php /* sporreleker.css is linked in <head> (views/frontend/index.php), not here: linked
-   half way down the page it made the list "jump" while loading (client, 24 Nov 2026). */ ?>
+   half way down the page it made the list "jump" while loading (client, 24 Nov 2026). */
+// Categories in the Kategorier menu, and the ones phones/tablets get (Access_model,
+// client 19 Dec 2026). Set by Home::sporreleker(); the defaults keep other callers working.
+$catalog_types = isset($catalog_types) ? $catalog_types : Access_model::CATALOG_TYPES;
+$touch_types   = isset($touch_types) ? $touch_types : Access_model::TOUCH_TYPES;
+$touch_hidden  = function($type) use ($touch_types){ return in_array($type, $touch_types, true) ? '' : ' data-touch-hidden="1"'; };
+?>
 <div class="quiz-catalog">
 	<div class="quiz-catalog-head">
 		<h1>Velkommen til BestefarQuiz</h1>
@@ -11,11 +17,9 @@
 				</div>
 				<div class="quiz-filter-menu">
 					<a href="<?php echo base_url('home/sporreleker'); ?>" class="<?php echo $quiz_type=='' ? 'active' : ''; ?>">Alle</a>
-					<a href="<?php echo base_url('home/sporreleker?type=AudioQuiz'); ?>" class="<?php echo $quiz_type=='AudioQuiz' ? 'active' : ''; ?>">AudioQuiz</a>
-					<a href="<?php echo base_url('home/sporreleker?type=VanligQuiz'); ?>" class="<?php echo $quiz_type=='VanligQuiz' ? 'active' : ''; ?>">VanligQuiz</a>
-					<a href="<?php echo base_url('home/sporreleker?type=BildeQuiz'); ?>" class="<?php echo $quiz_type=='BildeQuiz' ? 'active' : ''; ?>">BildeQuiz</a>
-					<a href="<?php echo base_url('home/sporreleker?type=Kryssord'); ?>" class="<?php echo $quiz_type=='Kryssord' ? 'active' : ''; ?>">Kryssord</a>
-					<a href="<?php echo base_url('home/sporreleker?type=BilderMusikk'); ?>" class="<?php echo $quiz_type=='BilderMusikk' ? 'active' : ''; ?>">BilderMusikk</a>
+					<?php foreach($catalog_types as $type){ ?>
+					<a href="<?php echo base_url('home/sporreleker?type='.$type); ?>" class="<?php echo $quiz_type==$type ? 'active' : ''; ?>"<?php echo $touch_hidden($type); ?>><?php echo $type; ?></a>
+					<?php } ?>
 				</div>
 			</div>
 		</div>
@@ -25,12 +29,12 @@
 	<p class="quiz-access-message"><?php echo htmlspecialchars($access_message); ?></p>
 
 <?php } ?>
-	<!-- Mobile-only header: no filter (phones only ever see AudioQuiz, via the
-	     nav link's ?type=AudioQuiz), just the category name and count. Hidden
+	<!-- Mobile-only header: no filter (phones get AudioQuiz + VanligQuiz via the
+	     menu's "Spørreleker"), just the category name and count. Hidden
 	     on desktop/tablet by CSS, where the full header above is used instead. -->
 	<div class="quiz-mobile-head">
 		<span><?php echo htmlspecialchars($quiz_type ?: 'Alle'); ?></span>
-		<span><?php echo count($quizzes); ?></span>
+		<span class="quiz-mobile-count"><?php echo count($quizzes); ?></span>
 	</div>
 
 	<?php
@@ -69,7 +73,7 @@
 						? ' data-locked="1" data-lock-message="'.htmlspecialchars(Access_model::message_for($quiz['access']['reason'])).'"'
 						: ' data-start-url="'.htmlspecialchars($quiz['open_url']).'" data-pdf-url="'.htmlspecialchars($quiz['open_url'].'?pdf=1').'"');
 				?>
-					<tr class="quiz-row" data-id="<?php echo htmlspecialchars($quiz['external_id']); ?>" data-name="<?php echo htmlspecialchars($quiz['name']); ?>" data-date="<?php echo htmlspecialchars($quiz_date_fmt); ?>" data-category="<?php echo htmlspecialchars($quiz['quiz_type']); ?>" data-count="<?php echo (int) $quiz['question_count']; ?>" data-info="<?php echo htmlspecialchars($quiz_info_text); ?>" data-musictype="<?php echo htmlspecialchars(!empty($quiz['music_type']) ? $quiz['music_type'] : ''); ?>"<?php echo $quiz_access_attrs; ?>>
+					<tr class="quiz-row" data-id="<?php echo htmlspecialchars($quiz['external_id']); ?>" data-name="<?php echo htmlspecialchars($quiz['name']); ?>" data-date="<?php echo htmlspecialchars($quiz_date_fmt); ?>" data-category="<?php echo htmlspecialchars($quiz['quiz_type']); ?>" data-count="<?php echo (int) $quiz['question_count']; ?>" data-info="<?php echo htmlspecialchars($quiz_info_text); ?>" data-musictype="<?php echo htmlspecialchars(!empty($quiz['music_type']) ? $quiz['music_type'] : ''); ?>"<?php echo $quiz_access_attrs; ?><?php echo $touch_hidden($quiz['quiz_type']); ?>>
 						<td class="quiz-date"><?php echo $quiz_date_fmt; ?></td>
 						<td><?php echo htmlspecialchars($quiz['quiz_type']); ?></td>
 						<td><?php echo htmlspecialchars($quiz['name']); ?></td>
@@ -131,6 +135,9 @@
 		</tbody>
 	</table>
 	</div>
+	<!-- 20 quizzes per page, then the next page (client 19 Dec 2026). Filled by
+	     sporreleker.js (paginateQuizCatalog); stays hidden with 20 or fewer. -->
+	<nav class="quiz-pager" id="quizPager" aria-label="Sider" hidden></nav>
 
 	<!-- Mobile-only: tapping a row opens this with the quiz's info and a print
 	     button, since the table itself only shows Dato/Navn on phones. Filled

@@ -7,10 +7,11 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 if (!function_exists('order_plans')) {
 	// plan key => label shown to the customer, price in kr, number of quizzes to pick.
-	// Wording and prices from the client (e-mail 16 Nov 2026).
+	// Wording and prices from the client (e-mail 16 Nov 2026); 3 quizzes for kr 210
+	// instead of 2 for kr 150 (client 19 Dec 2026).
 	function order_plans() {
 		return array(
-			'per_show'     => array('label' => '2 quizer i 3 dager',                 'price' => 150,  'shows' => 2),
+			'per_show'     => array('label' => '3 quizer i 3 dager',                 'price' => 210,  'shows' => 3),
 			'audio_simple' => array('label' => 'Audio Quiz og Tekst Quiz i ett år', 'price' => 1800, 'shows' => 0),
 			'all_shows'    => array('label' => 'Alle variantene i ett år',          'price' => 2900, 'shows' => 0),
 		);
@@ -18,7 +19,7 @@ if (!function_exists('order_plans')) {
 }
 
 if (!function_exists('order_plan_text')) {
-	// "2 quizer i 3 dager (kr 150)". $price: the price saved with an order, so an
+	// "3 quizer i 3 dager (kr 210)". $price: the price saved with an order, so an
 	// old order keeps the price the customer saw; NULL = today's price.
 	function order_plan_text($plan, $price = null) {
 		$plans = order_plans();

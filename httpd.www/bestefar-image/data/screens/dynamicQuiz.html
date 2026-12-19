@@ -386,34 +386,33 @@
         line-height: 1.6;
         margin-top: 10px;
       }
+      /* One font for pasted text; weight and slant come from the editor's own tags
+         below (client 19 Dec 2026: bold and bullet lists from the generator were lost). */
       #notes-content *,
       #notes-content *:not(img):not(a) {
         font-family: "Inter", Arial, sans-serif !important;
-        font-weight: 400 !important;
-        font-style: normal;
       }
       #notes-content em,
       #notes-content i {
         font-style: italic !important;
-        font-weight: 400 !important;
       }
       #notes-content h1 {
         font-size: 1.35rem !important;
-        font-weight: 400 !important;
+        font-weight: 700 !important;
         line-height: 1.4 !important;
         margin: 0 0 6px 0 !important;
         color: #111 !important;
       }
       #notes-content h2 {
         font-size: 1.25rem !important;
-        font-weight: 400 !important;
+        font-weight: 700 !important;
         line-height: 1.4 !important;
         margin: 0 0 6px 0 !important;
         color: #111 !important;
       }
       #notes-content h3 {
         font-size: 1.18rem !important;
-        font-weight: 400 !important;
+        font-weight: 700 !important;
         line-height: 1.4 !important;
         margin: 0 0 4px 0 !important;
         color: #111 !important;
@@ -427,19 +426,37 @@
       }
       #notes-content strong,
       #notes-content b {
-        font-weight: 400 !important;
+        font-weight: 700 !important;
       }
+      #notes-content u {
+        text-decoration: underline !important;
+      }
+      /* Tailwind's reset removes list bullets and numbers: put them back. */
       #notes-content ul,
       #notes-content ol {
-        padding-left: 20px !important;
-        margin: 0 !important;
+        padding-left: 1.4em !important;
+        margin: 6px 0 !important;
+      }
+      #notes-content ul {
+        list-style: disc outside !important;
+      }
+      #notes-content ol {
+        list-style: decimal outside !important;
       }
       #notes-content li {
+        display: list-item !important;
         font-size: 1rem !important;
-        font-weight: 400 !important;
         line-height: 1.7 !important;
         color: #333 !important;
+        margin: 0 0 4px 0 !important;
       }
+      /* The editor's (Quill) indent and alignment buttons. */
+      #notes-content .ql-indent-1 { margin-left: 1.5em !important; }
+      #notes-content .ql-indent-2 { margin-left: 3em !important; }
+      #notes-content .ql-indent-3 { margin-left: 4.5em !important; }
+      #notes-content .ql-align-center { text-align: center !important; }
+      #notes-content .ql-align-right { text-align: right !important; }
+      #notes-content .ql-align-justify { text-align: justify !important; }
       #notes-content img {
         width: 100% !important;
         border-radius: 6px !important;

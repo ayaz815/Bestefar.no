@@ -20,36 +20,38 @@ const helper = (fn, ...args) => JSON.parse(execFileSync("php", ["-r", `
 // Runs Order_model / Admin_model::send_site_email in tests/support/order_harness.php.
 const harness = (action, scenario) => JSON.parse(execFileSync("php", [path.join(__dirname, "support", "order_harness.php"), app, action], { input: JSON.stringify(scenario), encoding: "utf8" }));
 
-const SHOWS = { "audio:a1": "AudioQuiz - Sang", "image:i1": "BildeQuiz - Dyr", "imagemusic:m1": "BilderMusikk - Vinter" };
+const SHOWS = { "audio:a1": "AudioQuiz - Sang", "image:i1": "BildeQuiz - Dyr", "imagemusic:m1": "BilderMusikk - Vinter", "plain:p1": "VanligQuiz - Historie" };
 const TODAY = "2026-11-14";
 const customer = { users_id: 7, institute: "Instituttet for lek og moro", fname: "Kari", lname: "Nordmann", phone: "111", mobile: "222", email: "kari@example.no" };
 const catalog = [
   { quiz_type: "AudioQuiz", external_id: "a1", name: "Sang" },
   { quiz_type: "BildeQuiz", external_id: "i1", name: "Dyr" },
   { quiz_type: "Kryssord", external_id: "t1", name: "Kryssord" },
+  { quiz_type: "VanligQuiz", external_id: "p1", name: "Historie" },
+  { quiz_type: "BilderMusikk", external_id: "m1", name: "Vinter" },
 ];
 const admins = [{ email: "admin@bestefar.no", status: "1" }, { email: "old@bestefar.no", status: "0" }];
 
 // ── Order rules (helpers/order_helper.php) ────────────────────────────────
 
-test("plans are the three paid plans the access rule knows, per_show picks 2 shows", () => {
+test("plans are the three paid plans the access rule knows, per_show picks 3 shows (client 19 Dec 2026)", () => {
   const plans = helper("order_plans");
   assert.deepStrictEqual(Object.keys(plans), ["per_show", "audio_simple", "all_shows"]);
-  assert.strictEqual(plans.per_show.shows, 2);
+  assert.strictEqual(plans.per_show.shows, 3);
   assert.strictEqual(plans.audio_simple.shows, 0);
   assert.strictEqual(plans.all_shows.shows, 0);
   const rule = read("helpers/access_helper.php");
   for (const key of Object.keys(plans)) assert.match(rule, new RegExp(`'${key}'`), key);
 });
 
-test("client wording and prices (e-mail 16 Nov 2026)", () => {
+test("client wording and prices (e-mail 16 Nov 2026; 3 quizzes for kr 210 since 19 Dec 2026)", () => {
   const plans = helper("order_plans");
   assert.deepStrictEqual(Object.fromEntries(Object.entries(plans).map(([k, p]) => [k, [p.label, p.price]])), {
-    per_show: ["2 quizer i 3 dager", 150],
+    per_show: ["3 quizer i 3 dager", 210],
     audio_simple: ["Audio Quiz og Tekst Quiz i ett år", 1800],
     all_shows: ["Alle variantene i ett år", 2900],
   });
-  assert.strictEqual(helper("order_plan_text", "per_show"), "2 quizer i 3 dager (kr 150)");
+  assert.strictEqual(helper("order_plan_text", "per_show"), "3 quizer i 3 dager (kr 210)");
   assert.strictEqual(helper("order_plan_text", "audio_simple"), "Audio Quiz og Tekst Quiz i ett år (kr 1.800)");
   assert.strictEqual(helper("order_plan_text", "all_shows"), "Alle variantene i ett år (kr 2.900)");
 });
@@ -64,22 +66,22 @@ test("an order keeps the price it was placed at; unknown plan shown as-is", () =
   }
 });
 
-test("valid 2-show order is accepted with the picked shows' names", () => {
-  const r = helper("order_input", { plan: "per_show", shows: ["audio:a1", "image:i1"], start_date: "2026-12-01", comment: "  Bursdag  " }, SHOWS, TODAY);
+test("valid 3-show order is accepted with the picked shows' names", () => {
+  const r = helper("order_input", { plan: "per_show", shows: ["audio:a1", "image:i1", "plain:p1"], start_date: "2026-12-01", comment: "  Bursdag  " }, SHOWS, TODAY);
   assert.deepStrictEqual(r.errors, []);
   assert.strictEqual(r.order.plan, "per_show");
-  assert.deepStrictEqual(JSON.parse(r.order.shows), [{ value: "audio:a1", name: "AudioQuiz - Sang" }, { value: "image:i1", name: "BildeQuiz - Dyr" }]);
+  assert.deepStrictEqual(JSON.parse(r.order.shows), [{ value: "audio:a1", name: "AudioQuiz - Sang" }, { value: "image:i1", name: "BildeQuiz - Dyr" }, { value: "plain:p1", name: "VanligQuiz - Historie" }]);
   assert.strictEqual(r.order.start_date, "2026-12-01");
   assert.strictEqual(r.order.comment, "Bursdag");
   assert.strictEqual(r.order.status, "new");
-  assert.strictEqual(r.order.price, 150);
+  assert.strictEqual(r.order.price, 210);
 });
 
-test("2-show plan refuses one show, the same show twice, or a show not in the catalog", () => {
-  for (const shows of [["audio:a1"], ["audio:a1", "audio:a1"], ["audio:a1", "audio:fake"], ["audio:a1", "image:i1", "imagemusic:m1"], undefined]) {
+test("3-show plan refuses 2 shows (the old plan), the same show twice, a show not in the catalog, or 4 shows", () => {
+  for (const shows of [["audio:a1"], ["audio:a1", "image:i1"], ["audio:a1", "audio:a1", "image:i1"], ["audio:a1", "image:i1", "audio:fake"], ["audio:a1", "image:i1", "imagemusic:m1", "plain:p1"], undefined]) {
     const r = helper("order_input", { plan: "per_show", shows }, SHOWS, TODAY);
     assert.strictEqual(r.order, null, JSON.stringify(shows));
-    assert.deepStrictEqual(r.errors, ["Velg 2 forskjellige quizer."]);
+    assert.deepStrictEqual(r.errors, ["Velg 3 forskjellige quizer."]);
   }
 });
 
@@ -120,14 +122,14 @@ test("e-mail summary escapes what the customer typed", () => {
   assert.match(html, /&lt;script&gt;/);
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /Ønsket startdato:<\/strong> 01\.12\.2026/);
-  assert.match(html, /Bestilling:<\/strong> 2 quizer i 3 dager \(kr 150\)/);
+  assert.match(html, /Bestilling:<\/strong> 3 quizer i 3 dager \(kr 210\)/);
   assert.match(html, /Quizer:<\/strong> A &amp; B/);
 });
 
 // ── Order_model (saving + e-mails) ────────────────────────────────────────
 
 test("placing an order saves one row for that customer and e-mails the active admins and the customer", () => {
-  const out = harness("place", { tables: { admin_emails: admins, orders: [] }, customer, catalog, post: { plan: "per_show", shows: ["audio:a1", "image:i1"] } });
+  const out = harness("place", { tables: { admin_emails: admins, orders: [] }, customer, catalog, post: { plan: "per_show", shows: ["audio:a1", "image:i1", "plain:p1"] } });
   assert.deepStrictEqual(out.result, { ok: true, errors: [] });
   assert.strictEqual(out.inserts.length, 1);
   assert.strictEqual(out.inserts[0].table, "orders");
@@ -135,12 +137,14 @@ test("placing an order saves one row for that customer and e-mails the active ad
   assert.strictEqual(out.inserts[0].data.status, "new");
   assert.match(out.inserts[0].data.created_at, /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/);
   assert.deepStrictEqual(out.sent.map((m) => [m.to, m.subject]), [[["admin@bestefar.no"], "NY BESTILLING"], ["kari@example.no", "Bekreftelse på bestilling"]]);
-  assert.match(out.sent[0].message, /AudioQuiz - Sang, BildeQuiz - Dyr/);
+  assert.match(out.sent[0].message, /AudioQuiz - Sang, BildeQuiz - Dyr, VanligQuiz - Historie/);
+  assert.match(out.sent[0].message, /3 quizer i 3 dager \(kr 210\)/);
 });
 
-test("crosswords (Kryssord) are not offered: only the three access-controlled types", () => {
-  const out = harness("place", { tables: { orders: [] }, customer, catalog, post: { plan: "per_show", shows: ["audio:a1", "text:t1"] } });
-  assert.deepStrictEqual(Object.keys(out.choices), ["audio:a1", "image:i1"]);
+test("only what the quiz list shows can be ordered: no Kryssord, no BilderMusikk (held back, client 19 Dec 2026)", () => {
+  const out = harness("place", { tables: { orders: [] }, customer, catalog, post: { plan: "per_show", shows: ["audio:a1", "imagemusic:m1", "plain:p1"] } });
+  assert.deepStrictEqual(Object.keys(out.choices), ["audio:a1", "plain:p1", "image:i1"]);
+  assert.deepStrictEqual(out.catalog_args, [["AudioQuiz", "VanligQuiz", "BildeQuiz"], "date", "desc"], "only fetches the shown types");
   assert.strictEqual(out.result.ok, false);
 });
 
@@ -195,7 +199,8 @@ test("SMTP password is not in git: read from the gitignored email_secret.php", (
   assert.match(fs.readFileSync(path.join(repo, ".gitignore"), "utf8"), /^httpd\.www\/application\/config\/email_secret\.php$/m);
   const tracked = execFileSync("git", ["ls-files", "httpd.www/application"], { cwd: repo, encoding: "utf8" });
   assert.doesNotMatch(tracked, /email_secret\.php\n/, "email_secret.php must not be committed");
-  assert.doesNotMatch(read("models/Admin_model.php"), /smtp_pass/);
+  // The model only reads the loaded setting, to keep it out of the failure log.
+  assert.doesNotMatch(read("models/Admin_model.php").replace(/\$this->email->smtp_pass/g, ""), /smtp_pass/);
 });
 
 test("registration no longer loads the e-mail library twice (second load with the SMTP settings was skipped)", () => {
@@ -208,10 +213,16 @@ test("registration no longer loads the e-mail library twice (second load with th
 });
 
 test("a failed send is logged, not shown as an error page (the customer is already saved)", () => {
-  const out = harness("mail", { mail_fails: true, to: "k@example.no", subject: "Test", html: "x" });
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "mail-"));
+  fs.mkdirSync(path.join(dir, "logs"));
+  const out = harness("mail", { mail_fails: true, to: "k@example.no", subject: "Test", html: "x", apppath: dir });
   assert.strictEqual(out.exception, undefined);
   assert.strictEqual(out.result, false);
-  assert.match(out.logged.join("\n"), /error: E-mail "Test" not sent: smtp refused/);
+  assert.match(out.logged.join("\n"), /error: E-mail "Test" smtp failed: smtp refused/);
+  assert.deepStrictEqual(out.protocols_tried, ["smtp", "mail"], "tried PHP mail() too");
+  assert.strictEqual(out.protocol_after, "smtp", "SMTP stays the first choice for the next e-mail");
+  const log = fs.readFileSync(path.join(dir, "logs", fs.readdirSync(path.join(dir, "logs"))[0]), "utf8");
+  assert.match(log, /PHP mail\(\) failed too/);
   const model = read("models/Admin_model.php");
   const body = model.slice(model.indexOf("function add_new_user()"), model.indexOf("function register_user()"));
   assert.doesNotMatch(body, /show_error/);
@@ -220,7 +231,33 @@ test("a failed send is logged, not shown as an error page (the customer is alrea
 test("mailer sends from support@bestefar.no and returns true on success", () => {
   const out = harness("mail", { to: ["a@x.no", "b@x.no"], subject: "S", html: "<b>h</b>" });
   assert.strictEqual(out.result, true);
-  assert.deepStrictEqual(out.sent, [{ from: "support@bestefar.no", to: ["a@x.no", "b@x.no"], subject: "S", message: "<b>h</b>" }]);
+  assert.deepStrictEqual(out.sent, [{ from: "support@bestefar.no", to: ["a@x.no", "b@x.no"], subject: "S", message: "<b>h</b>", protocol: "smtp" }]);
+  assert.deepStrictEqual(out.protocols_tried, ["smtp"], "no second send when SMTP works");
+});
+
+// Client 19 Dec 2026: "I cannot see any email" after ordering; nothing was logged on live.
+test("SMTP fails: the same e-mail goes out with PHP mail(), and the SMTP error is written to logs/email-<date>.php", () => {
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "mail-"));
+  fs.mkdirSync(path.join(dir, "logs"));
+  const out = harness("mail", { smtp_fails: true, to: "kari@example.no", subject: "Bekreftelse på bestilling", html: "<p>Takk</p>", apppath: dir });
+  assert.strictEqual(out.result, true);
+  assert.deepStrictEqual(out.protocols_tried, ["smtp", "mail"]);
+  assert.deepStrictEqual(out.sent, [{ from: "support@bestefar.no", to: "kari@example.no", subject: "Bekreftelse på bestilling", message: "<p>Takk</p>", protocol: "mail" }]);
+  assert.strictEqual(out.protocol_after, "smtp");
+  const files = fs.readdirSync(path.join(dir, "logs"));
+  assert.strictEqual(files.length, 1);
+  assert.match(files[0], /^email-\d{4}-\d\d-\d\d\.php$/);
+  const log = fs.readFileSync(path.join(dir, "logs", files[0]), "utf8");
+  assert.match(log, /^<\?php defined\('BASEPATH'\) OR exit\('No direct script access allowed'\); \?>\n/, "not readable from the web");
+  assert.match(log, /"Bekreftelse på bestilling" smtp failed: smtp refused .* -> sent with PHP mail\(\) instead/);
+  assert.doesNotMatch(log, /Pw-secret1/, "password never in the log");
+  assert.doesNotMatch(log, new RegExp(Buffer.from("Pw-secret1").toString("base64")), "nor its base64 form");
+  // A second failure the same day adds a line, no second exit line.
+  const again = harness("mail", { smtp_fails: true, to: "x@example.no", subject: "NY BESTILLING", html: "x", apppath: dir });
+  assert.strictEqual(again.result, true);
+  const log2 = fs.readFileSync(path.join(dir, "logs", files[0]), "utf8");
+  assert.strictEqual((log2.match(/<\?php/g) || []).length, 1);
+  assert.strictEqual(log2.trim().split("\n").length, 3);
 });
 
 test("REGRESSION: registration e-mail texts and admin lookup unchanged", () => {
@@ -316,7 +353,7 @@ const renderForm = (vars) => execFileSync("php", ["-r", `
   include $argv[1] . '/views/frontend/bestilling.php';`, app, JSON.stringify(vars)], { encoding: "utf8" });
 const formVars = (o = {}) => ({ customer, show_choices: {}, errors: [], posted: {}, sent: false, ...o });
 
-test("quiz list: grouped by type (AudioQuiz, BildeQuiz, BilderMusikk), newest first inside each type", () => {
+test("quiz list: grouped by type (AudioQuiz, VanligQuiz, BildeQuiz), newest first inside each type", () => {
   // catalog as the quiz list returns it: newest first, types mixed
   const mixed = [
     { quiz_type: "BildeQuiz", external_id: "i2", name: "Berømte personer I" },
@@ -325,10 +362,11 @@ test("quiz list: grouped by type (AudioQuiz, BildeQuiz, BilderMusikk), newest fi
     { quiz_type: "Kryssord", external_id: "t1", name: "Kryssord" },
     { quiz_type: "AudioQuiz", external_id: "a1", name: "Elvis Presley" },
     { quiz_type: "BildeQuiz", external_id: "i1", name: "Musikkinstrumenter" },
+    { quiz_type: "VanligQuiz", external_id: "p1", name: "Historien i store linjer" },
   ];
   const out = harness("place", { tables: { orders: [] }, customer, catalog: mixed, post: {} });
-  assert.deepStrictEqual(out.catalog_args, ["", "date", "desc"], "asks the catalog for newest first");
-  assert.deepStrictEqual(Object.keys(out.choices), ["audio:a3", "audio:a1", "image:i2", "image:i1", "imagemusic:m1"]);
+  assert.deepStrictEqual(out.catalog_args, [["AudioQuiz", "VanligQuiz", "BildeQuiz"], "date", "desc"], "asks the catalog for newest first");
+  assert.deepStrictEqual(Object.keys(out.choices), ["audio:a3", "audio:a1", "plain:p1", "image:i2", "image:i1"]);
   assert.strictEqual(out.choices["audio:a3"], "AudioQuiz - Historiske stemmer I", "regression: stored name (e-mails, admin) unchanged");
 });
 
@@ -339,9 +377,10 @@ test("order_show_groups: one group per type, names without the type, order kept"
 });
 
 test("form: each picker shows the types as headings with the quiz names under them; a posted pick stays selected", () => {
-  const html = renderForm(formVars({ show_choices: { "audio:a1": "AudioQuiz - Elvis Presley", "image:i1": "BildeQuiz - Dyr & <natur>" }, posted: { plan: "per_show", shows: ["image:i1", ""] } }));
+  const html = renderForm(formVars({ show_choices: { "audio:a1": "AudioQuiz - Elvis Presley", "image:i1": "BildeQuiz - Dyr & <natur>" }, posted: { plan: "per_show", shows: ["image:i1", "", ""] } }));
   const selects = html.match(/<select[\s\S]*?<\/select>/g);
-  assert.strictEqual(selects.length, 2);
+  assert.strictEqual(selects.length, 3, "3 pickers for the 3-quiz plan (client 19 Dec 2026)");
+  assert.match(selects[2], /Velg quiz 3/);
   for (const s of selects) {
     assert.deepStrictEqual([...s.matchAll(/<optgroup label="([^"]*)">/g)].map((m) => m[1]), ["AudioQuiz", "BildeQuiz"]);
     assert.match(s, /<option value="audio:a1" >Elvis Presley<\/option>/);
@@ -349,6 +388,7 @@ test("form: each picker shows the types as headings with the quiz names under th
   }
   assert.match(selects[0], /<option value="image:i1" selected>/);
   assert.doesNotMatch(selects[1], /selected/);
+  assert.doesNotMatch(selects[2], /selected/);
 });
 
 // The picker script against a tiny fake page.
@@ -385,11 +425,11 @@ test("same quiz already in both (e.g. sent back with an error): the second is cl
   assert.deepStrictEqual(p.greyed(p.pickers[1]), ["audio:a1"]);
 });
 
-test("regression: pickers only for the 2-quiz plan, required there, hidden and off for the year plans", () => {
-  const on = pickerPage(["", ""]);
+test("regression: pickers only for the per-show plan (3 quizzes), required there, hidden and off for the year plans", () => {
+  const on = pickerPage(["", "", ""]);
   assert.ok(on.pickers.every((s) => !s.disabled && s.required));
   assert.strictEqual(on.shows.style.display, "");
-  const off = pickerPage(["", ""], "all_shows");
+  const off = pickerPage(["", "", ""], "all_shows");
   assert.ok(off.pickers.every((s) => s.disabled && !s.required));
   assert.strictEqual(off.shows.style.display, "none");
 });

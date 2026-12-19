@@ -38,8 +38,9 @@ class El {
   setAttribute(k, v) { this.attrs[k] = String(v); }
   getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
   addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
+  removeEventListener(type, fn) { this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn); }
   dispatch(type, extra = {}) {
-    (this.listeners[type] || []).forEach((fn) => fn({ type, target: this, preventDefault() {}, ...extra }));
+    (this.listeners[type] || []).slice().forEach((fn) => fn({ type, target: this, preventDefault() {}, ...extra }));
   }
   click() { this.dispatch("click"); }
   appendChild(child) { this.children.push(child); return child; }

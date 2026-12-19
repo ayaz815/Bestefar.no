@@ -48,7 +48,16 @@ test("REGRESSION: switch off, the catalog HTML matches main's view (ignoring ind
   const noComments = (html) => html.replace(/<!--[\s\S]*?-->/g, "");
   assert.ok(/TekstQuiz/.test(beforeWithoutLink), "main's page says TekstQuiz");
   assert.ok(!/TekstQuiz/.test(nowWithoutReveal), "this page does not");
-  assert.strictEqual(squash(noComments(nowWithoutReveal)).trim(), squash(noComments(beforeWithoutLink.replace(/TekstQuiz/g, "Kryssord"))).trim());
+  // 19 Dec 2026 (client): Kryssord and BilderMusikk out of the menu (held back); phones and
+  // tablets skip some categories (data-touch-hidden); the phone count has a class for the
+  // paging script; the pager under the table (20 per page).
+  const now19 = nowWithoutReveal
+    .replace(/ data-touch-hidden="1"/g, "")
+    .replace('<span class="quiz-mobile-count">', "<span>")
+    .replace(/<nav class="quiz-pager" id="quizPager" aria-label="Sider" hidden><\/nav>\s*/, "");
+  assert.notStrictEqual(now19, nowWithoutReveal, "the 19 Dec additions are there");
+  const before19 = beforeWithoutLink.replace(/TekstQuiz/g, "Kryssord").replace(/<a href="[^"]*type=(Kryssord|BilderMusikk)" class="">\w+<\/a>\s*/g, "");
+  assert.strictEqual(squash(noComments(now19)).trim(), squash(noComments(before19)).trim());
 });
 
 test("REGRESSION: switch off, open_quiz still opens the player for anyone", () => {

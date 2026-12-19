@@ -50,24 +50,31 @@
     </style>
   </head>
   <body class="font-agency bg-black h-screen overflow-hidden">
+    <!-- Start screen (client 19 Dec 2026, "Comments 19.12.26.pdf" p4): quiz type and
+         name at the top, the Bestefar.no logo at the bottom and smaller. The height is
+         the screen without the browser bars (svh), so the logo is never under them. -->
     <a
       id="quizLink"
       href="#"
-      class="h-full flex flex-col items-center pt-[22vh] mt-[10vh] md:mt-[2vh]"
+      class="flex flex-col items-center justify-between pt-[7vh] pb-[12vh] md:pt-[8vh] md:pb-[10vh]"
+      style="height: 100vh; height: 100svh"
     >
-      <h2 class="text-[#FFC000] text-md md:text-2xl tracking-widest">
-        BildeQuiz om:
-      </h2>
-      <h1
-        id="quizTitle"
-        class="text-[#9DC3E7] text-5xl md:text-7xl mt-6 md:mt-7"
-      >
-        ...
-      </h1>
+      <div class="flex flex-col items-center text-center px-4">
+        <h2 class="text-[#FFC000] text-md md:text-2xl tracking-widest">
+          BildeQuiz om:
+        </h2>
+        <h1
+          id="quizTitle"
+          class="text-[#9DC3E7] text-5xl md:text-7xl mt-3 md:mt-5"
+        >
+          ...
+        </h1>
+      </div>
       <img
+        id="quizLogo"
         src="./data/assets/logo.jpg"
-        alt=""
-        class="w-[60%] md:w-[30%] mt-auto mb-[53vh] md:mb-[45vh]"
+        alt="Bestefar.no"
+        class="w-[40%] md:w-[18%]"
       />
     </a>
 

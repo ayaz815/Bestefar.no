@@ -7,6 +7,8 @@ define('BASEPATH', 'test');
 $app = $argv[1];
 $action = $argv[2];
 $in = json_decode(file_get_contents('php://stdin'), true);
+// The mailer writes failed sends to APPPATH/logs: a temp folder given by the test.
+define('APPPATH', isset($in['apppath']) ? rtrim($in['apppath'], '/') . '/' : sys_get_temp_dir() . '/');
 $logged = array();
 
 function base_url($path = '') { return 'https://bestefar.no/' . $path; }
@@ -50,14 +52,23 @@ class FakeDb {
 	function table_exists($table) { return isset($this->tables[$table]); }
 }
 class FakeEmail {
-	public $sent = array(), $fail = false, $current = array(), $loads = 0;
+	// $fail: every send fails; $fail_protocols: sends with these protocols fail (e.g. only 'smtp').
+	public $sent = array(), $fail = false, $fail_protocols = array(), $current = array(), $loads = 0;
+	public $protocol = 'smtp', $smtp_pass = 'Pw-secret1', $protocols_tried = array();
+	function initialize($config) { foreach ($config as $k => $v) $this->$k = $v; $this->clear(); }
 	function clear() { $this->current = array(); }
 	function from($a, $n) { $this->current['from'] = $a; }
 	function to($to) { $this->current['to'] = $to; }
 	function subject($s) { $this->current['subject'] = $s; }
 	function message($m) { $this->current['message'] = $m; }
-	function send($auto_clear = TRUE) { if ($this->fail) return false; $this->sent[] = $this->current; return true; }
-	function print_debugger($include = array()) { return 'smtp refused'; }
+	function send($auto_clear = TRUE) {
+		$this->protocols_tried[] = $this->protocol;
+		if ($this->fail || in_array($this->protocol, $this->fail_protocols, true)) return false;
+		$this->sent[] = $this->current + array('protocol' => $this->protocol);
+		return true;
+	}
+	// Like CodeIgniter's debugger: may echo what was sent, so the test can check the password is hidden.
+	function print_debugger($include = array()) { return $this->protocol . ' refused<br />AUTH ' . base64_encode($this->smtp_pass) . ' ' . $this->smtp_pass; }
 }
 class FakeLoader {
 	function database() {}
@@ -81,11 +92,13 @@ class CI_Model {
 	function __get($k) { return self::$deps[$k]; }
 }
 class Access_model {
-	const QUIZ_TYPES = array('AudioQuiz' => 'audio', 'BildeQuiz' => 'image', 'BilderMusikk' => 'imagemusic');
+	const QUIZ_TYPES = array('AudioQuiz' => 'audio', 'VanligQuiz' => 'plain', 'BildeQuiz' => 'image', 'BilderMusikk' => 'imagemusic');
+	const CATALOG_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz');
 }
 
 $db = new FakeDb(isset($in['tables']) ? $in['tables'] : array());
 $email = new FakeEmail(); $email->fail = !empty($in['mail_fails']);
+if (!empty($in['smtp_fails'])) $email->fail_protocols = array('smtp');
 $session = new FakeSession(); $session->data = isset($in['session']) ? $in['session'] : array();
 $input = new FakeInput(); $input->data = isset($in['post']) ? $in['post'] : array();
 CI_Model::$deps = array('input' => $input, 'db' => $db, 'load' => new FakeLoader(), 'session' => $session, 'email' => $email, 'output' => new FakeOutput());
@@ -126,6 +139,8 @@ try {
 $out['inserts'] = $db->inserts;
 $out['updates'] = $db->updates;
 $out['sent'] = $email->sent;
+$out['protocols_tried'] = $email->protocols_tried;
+$out['protocol_after'] = $email->protocol;
 $out['library_loads'] = $email->loads;
 $out['logged'] = $logged;
 echo json_encode($out);

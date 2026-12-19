@@ -140,9 +140,36 @@
     if (el.scrollHeight > room) el.style.overflowY = "auto";
   }
 
+  // Full screen like the AudioQuiz and BildeQuiz players (client 19 Dec 2026: "It does
+  // not start in full screen on PC"). Asked for at load (works when the browser allows
+  // it) and on the first tap or key press. Escape is not a key the browser accepts for
+  // this, so it does not use up the key try. Esc / F11 leave full screen as usual, and it
+  // is not asked for again. iPhone Safari has no full screen for pages: nothing happens.
+  function autoFullscreen(doc) {
+    function tryFs() {
+      if (doc.fullscreenElement || doc.webkitFullscreenElement) return;
+      var el = doc.documentElement;
+      var request = el && (el.requestFullscreen || el.webkitRequestFullscreen);
+      if (!request) return;
+      try {
+        var result = request.call(el);
+        if (result && result.catch) result.catch(function () {});
+      } catch (e) {}
+    }
+    function onKey(e) {
+      if (e.key === "Escape") return;
+      doc.removeEventListener("keydown", onKey);
+      tryFs();
+    }
+    doc.addEventListener("click", tryFs, { once: true });
+    doc.addEventListener("keydown", onKey);
+    tryFs();
+  }
+
   // ── The page ────────────────────────────────────────────────────────────────
   function start(win) {
     var doc = win.document;
+    autoFullscreen(doc);
     var $ = function (id) { return doc.getElementById(id); };
     var quiz = null;
     var index = -1; // -1 title, 0..n-1 questions, n end
@@ -158,6 +185,7 @@
       });
       $("pq-list").scrollTop = 0;
       $("pq-end").scrollTop = 0;
+      $("pq-main").scrollTop = 0; // a title screen scrolled down to START must not leave question 1 scrolled
     }
 
     function goCatalog(e) {
@@ -377,7 +405,7 @@
   }
 
   // start is exported for tests/plain-player.test.js (runs the page on a small fake DOM).
-  var api = { playKey: playKey, questionsFrom: questionsFrom, cleanNotes: cleanNotes, loadQuiz: loadQuiz, topTitle: topTitle, start: start, MESSAGES: MESSAGES, PLAY_API: PLAY_API, PREVIEW_KEY: PREVIEW_KEY, CATALOG_URL: CATALOG_URL };
+  var api = { playKey: playKey, questionsFrom: questionsFrom, cleanNotes: cleanNotes, loadQuiz: loadQuiz, topTitle: topTitle, start: start, autoFullscreen: autoFullscreen, MESSAGES: MESSAGES, PLAY_API: PLAY_API, PREVIEW_KEY: PREVIEW_KEY, CATALOG_URL: CATALOG_URL };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root && root.document && root.document.getElementById("pq-app")) start(root);
 })(typeof window !== "undefined" ? window : null);

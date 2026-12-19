@@ -70,15 +70,22 @@
 			if($quiz_type === 'TekstQuiz'){
 				$quiz_type = 'Kryssord';
 			}
+			// A held-back category (client 19 Dec 2026: Kryssord, BilderMusikk), from an
+			// old link or bookmark, opens the whole list instead.
+			if(!in_array($quiz_type, Access_model::CATALOG_TYPES, true)){
+				$quiz_type = '';
+			}
 			$sort      = $this->input->get('sort') ?: 'date';
 			$dir       = ($this->input->get('dir') == 'asc') ? 'asc' : 'desc';
 
-			$quizzes = $this->Admin_model->get_quizzes_catalog($quiz_type, $sort, $dir);
+			$quizzes = $this->Admin_model->get_quizzes_catalog($quiz_type ?: Access_model::CATALOG_TYPES, $sort, $dir);
 
 			$data['system_setting'] = $this->Admin_model->get_row_id('system_setting', 1);
 			$data['quizzes']        = $this->Access_model->annotate_catalog($quizzes);
 			$data['access_message'] = $this->Access_model->refused_message($this->input->get('access'));
 			$data['quiz_type']      = $quiz_type;
+			$data['catalog_types']  = Access_model::CATALOG_TYPES;
+			$data['touch_types']    = Access_model::TOUCH_TYPES;
 			$data['sort']           = $sort;
 			$data['dir']            = $dir;
 			$data['page_title']     = 'Spørreleker';

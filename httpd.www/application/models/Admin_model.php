@@ -762,19 +762,51 @@
 		}
 
 		// Sends one HTML e-mail with the SMTP settings in config/email.php.
-		// A failed send is logged, never shown: the caller has already saved its data.
+		// The client got no order e-mail (19 Dec 2026) and nothing was logged (log_threshold
+		// is 0). So when SMTP fails, the error goes to application/logs/email-<date>.php and
+		// the e-mail is sent once more with PHP mail(), which is how the site's e-mails went
+		// out (and arrived) until 23 Nov 2026. A failed send is never shown to the visitor:
+		// the caller has already saved its data.
 		function send_site_email($to, $subject, $html){
 			$this->load->library('email');
+			if($this->compose_and_send($to, $subject, $html)){
+				return TRUE;
+			}
+			$protocol = $this->email->protocol;
+			$error = $this->email->print_debugger(array());
+			$sent = FALSE;
+			$outcome = 'not sent';
+			if($protocol === 'smtp'){
+				$this->email->initialize(array('protocol' => 'mail'));
+				$sent = $this->compose_and_send($to, $subject, $html);
+				$outcome = $sent ? 'sent with PHP mail() instead' : 'PHP mail() failed too: ' . $this->email->print_debugger(array());
+				$this->email->initialize(array('protocol' => $protocol));
+			}
+			$this->log_email_failure($subject, $protocol, $error, $outcome);
+			return $sent;
+		}
+
+		private function compose_and_send($to, $subject, $html){
 			$this->email->clear();
 			$this->email->from('support@bestefar.no', 'Bestefar.no');
 			$this->email->to($to);
 			$this->email->subject($subject);
 			$this->email->message($html);
-			if($this->email->send(FALSE)){
-				return TRUE;
+			return (bool) $this->email->send(FALSE);
+		}
+
+		// One line per failed send in application/logs/email-YYYY-MM-DD.php (not reachable from
+		// the web: application/.htaccess and the exit line at the top). Never writes the SMTP password.
+		private function log_email_failure($subject, $protocol, $error, $outcome){
+			$text = preg_replace('/\s+/', ' ', trim(strip_tags(str_replace(array('<br />', '</pre>'), ' ', $error . ' -> ' . $outcome))));
+			$pass = (string) $this->email->smtp_pass;
+			if($pass !== ''){
+				$text = str_replace(array($pass, base64_encode($pass)), '***', $text);
 			}
-			log_message('error', 'E-mail "' . $subject . '" not sent: ' . $this->email->print_debugger(array('headers')));
-			return FALSE;
+			$file = APPPATH . 'logs/email-' . date('Y-m-d') . '.php';
+			$head = is_file($file) ? '' : "<?php defined('BASEPATH') OR exit('No direct script access allowed'); ?>\n";
+			@file_put_contents($file, $head . date('Y-m-d H:i:s') . ' "' . $subject . '" ' . $protocol . ' failed: ' . $text . "\n", FILE_APPEND | LOCK_EX);
+			log_message('error', 'E-mail "' . $subject . '" ' . $protocol . ' failed: ' . $text);
 		}
 
 		function add_new_user(){
@@ -1090,7 +1122,8 @@
 				'Kryssord'     => 'fetch_crosswords',
 			);
 
-			$types_to_fetch = $quiz_type ? array($quiz_type) : array_keys($fetchers);
+			// One type, a list of types (the quiz list: Access_model::CATALOG_TYPES), or '' for all.
+			$types_to_fetch = is_array($quiz_type) ? $quiz_type : ($quiz_type ? array($quiz_type) : array_keys($fetchers));
 			$quizzes = array();
 			foreach($types_to_fetch as $type){
 				if(isset($fetchers[$type])){

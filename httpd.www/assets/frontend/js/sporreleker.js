@@ -4,6 +4,75 @@ function quizPdfUrl(category, id){
 	return 'https://api.bestefar.no/api/' + QUIZ_PDF_PATH[category] + '/pdf/' + encodeURIComponent(id);
 }
 
+// Phones and tablets (iPad): touch screen without a mouse. They list only the
+// categories the server did not mark data-touch-hidden (client 19 Dec 2026:
+// AudioQuiz + VanligQuiz). Same test as the @media rule in sporreleker.css.
+function quizTouchDevice(){
+	return !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+}
+
+// 20 quizzes per page, then the next page (client 19 Dec 2026). Shows page
+// `page` of the rows this device lists, updates the "1 - 20" count and the
+// pager buttons. Run on load and after every AJAX sort/filter swap (page 1).
+var QUIZ_PAGE_SIZE = 20;
+function paginateQuizCatalog(page){
+	var table = document.querySelector('.quiz-table');
+	if(!table){ return; }
+	var touch = quizTouchDevice();
+	var rows = Array.prototype.filter.call(table.querySelectorAll('tbody .quiz-row'), function(row){
+		return !(touch && row.hasAttribute('data-touch-hidden'));
+	});
+	var pages = Math.max(1, Math.ceil(rows.length / QUIZ_PAGE_SIZE));
+	page = Math.min(Math.max(1, page || 1), pages);
+	var first = (page - 1) * QUIZ_PAGE_SIZE;
+	var last = Math.min(first + QUIZ_PAGE_SIZE, rows.length);
+	rows.forEach(function(row, i){ row.classList.toggle('qc-off', i < first || i >= last); });
+	table.classList.add('qc-paged');
+
+	var count = document.querySelector('.quiz-catalog-count');
+	if(count){ count.textContent = rows.length ? (first + 1) + ' - ' + last : '0'; }
+	var mobileCount = document.querySelector('.quiz-mobile-count');
+	if(mobileCount){ mobileCount.textContent = rows.length; }
+
+	// Every row of this list is hidden on this device: say so, like the server does.
+	var body = table.querySelector('tbody');
+	var empty = table.querySelector('.quiz-empty-touch');
+	if(!rows.length && table.querySelector('.quiz-row') && !empty && body){
+		empty = document.createElement('tr');
+		empty.className = 'quiz-empty-touch';
+		empty.innerHTML = '<td colspan="5" class="quiz-empty">Ingen spørreleker funnet.</td>';
+		body.appendChild(empty);
+	}
+
+	var pager = document.getElementById('quizPager');
+	if(!pager){ return; }
+	pager.innerHTML = '';
+	pager.hidden = pages < 2;
+	if(pages < 2){ return; }
+	var button = function(label, target, title){
+		var b = document.createElement('button');
+		b.type = 'button';
+		b.textContent = label;
+		if(title){ b.setAttribute('aria-label', title); }
+		if(target === page && label === String(page)){
+			b.className = 'active';
+			b.setAttribute('aria-current', 'page');
+		}else if(target < 1 || target > pages){
+			b.disabled = true;
+		}else{
+			b.addEventListener('click', function(){
+				paginateQuizCatalog(target);
+				var top = document.querySelector('.quiz-catalog');
+				if(top && top.scrollIntoView){ top.scrollIntoView({ block: 'start' }); }
+			});
+		}
+		pager.appendChild(b);
+	};
+	button('‹', page - 1, 'Forrige side');
+	for(var p = 1; p <= pages; p++){ button(String(p), p); }
+	button('›', page + 1, 'Neste side');
+}
+
 function quizInfoToggle(btn){
 	var wasOpen = btn.classList.contains('open');
 	document.querySelectorAll('.quiz-info.open').forEach(function(el){ el.classList.remove('open'); });
@@ -121,6 +190,7 @@ function loadQuizCatalog(url, pushState){
 					});
 					initQuizCatalogInteractions();
 					bindQuizCatalogLinks();
+					paginateQuizCatalog(1);
 				}
 				if(pushState !== false){
 					history.pushState({ quizCatalog: true }, '', url);
@@ -149,6 +219,7 @@ function bindQuizCatalogLinks(){
 document.querySelector('.quiz-catalog').style.transition = 'opacity 0.15s ease';
 initQuizCatalogInteractions();
 bindQuizCatalogLinks();
+paginateQuizCatalog(1);
 
 window.addEventListener('popstate', function(){
 	loadQuizCatalog(window.location.href, false);

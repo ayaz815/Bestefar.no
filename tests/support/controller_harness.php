@@ -63,6 +63,10 @@ class FakeInput {
 	function get($k) { return isset($this->get[$k]) ? $this->get[$k] : null; }
 	function is_ajax_request() { return false; }
 }
+// The real Access_model class, for its constants (CATALOG_TYPES, TOUCH_TYPES); the
+// controller's $this->Access_model is the fake below.
+if (!class_exists('CI_Model')) { class CI_Model {} }
+require_once $app . '/models/Access_model.php';
 class FakeAccessModel {
 	function enabled() { return false; }
 	function is_logged_in() { return false; }

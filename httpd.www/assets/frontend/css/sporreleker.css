@@ -216,3 +216,21 @@ a.quiz-start{ cursor:pointer; }
 .quiz-lock svg { flex: 0 0 24px; }
 .quiz-lock-text { font-size: 13px; white-space: nowrap; }
 @media (max-width: 767px) { .quiz-lock-text { display: none; } }
+
+/* Phones and tablets (iPad) list only AudioQuiz + VanligQuiz (client 19 Dec 2026);
+   the server marks the other categories data-touch-hidden. Same touch test as
+   quizTouchDevice() in sporreleker.js, which also leaves them out of the count. */
+@media (hover: none) and (pointer: coarse){
+	.quiz-row[data-touch-hidden], .quiz-filter-menu a[data-touch-hidden]{ display:none; }
+}
+
+/* 20 quizzes per page, then the next page (client 19 Dec 2026). sporreleker.js
+   pages the rows (.qc-off) and marks the table .qc-paged; until it has run,
+   rows after the 20th stay hidden, so the list never grows and then shrinks. */
+table.quiz-table:not(.qc-paged) tbody tr.quiz-row:nth-child(n+21),
+table.quiz-table tr.quiz-row.qc-off{ display:none; }
+.quiz-pager{ display:flex; justify-content:center; flex-wrap:wrap; gap:8px; margin:16px 0 0; }
+.quiz-pager[hidden]{ display:none; }
+.quiz-pager button{ min-width:40px; height:40px; padding:0 10px; background:#ffc200; border:1px solid #d6a600; color:#000; font:inherit; font-size:20px; cursor:pointer; }
+.quiz-pager button.active{ background:#9dc3e6; border-color:#7aa6cf; cursor:default; }
+.quiz-pager button:disabled{ opacity:.4; cursor:default; }

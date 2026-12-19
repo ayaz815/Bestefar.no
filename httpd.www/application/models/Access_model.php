@@ -15,6 +15,17 @@ class Access_model extends CI_Model {
 		'BilderMusikk' => 'imagemusic',
 	);
 
+	// The quiz list (Spørreleker) and the order form offer these categories, in
+	// this order. Kryssord and BilderMusikk are held back (client 19 Dec 2026:
+	// crossword postponed; "Images and Music should be held back since video is
+	// not working properly"). Add a type here to show it again.
+	const CATALOG_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz');
+
+	// Phones and tablets (iPad) list only these (client 19 Dec 2026: "Only these
+	// two on mobile and iPad", BildeQuiz on desktop/PC only). The page hides the
+	// other rows with a touch-screen test, see sporreleker.css / sporreleker.js.
+	const TOUCH_TYPES = array('AudioQuiz', 'VanligQuiz');
+
 	const PLAYER_URLS = array(
 		'audio'      => 'https://bestefar.no/bestefar-audio/index.html?screen=1&show=%s&autostart=1',
 		'image'      => 'https://bestefar.no/bestefar-image/index.html?show=%s',

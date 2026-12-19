@@ -58,10 +58,12 @@ async function catalogRows(browser) {
 (async () => {
   // Show tags from the live backend: "registered" shows open for every logged-in customer.
   const tiers = {};
-  for (const list of ["forms/get-all", "image-quiz/get-all-image-quizzes", "image-music/get-all-image-music-shows"]) {
+  for (const list of ["forms/get-all", "plain-quiz/get-all-plain-quizzes", "image-quiz/get-all-image-quizzes", "image-music/get-all-image-music-shows"]) {
     for (const s of (await (await fetch(`${API}/${list}`)).json()).shows) tiers[s.id || s._id] = s.accessTier || "restricted";
   }
-  const TYPE = { AudioQuiz: "audio", BildeQuiz: "image", BilderMusikk: "imagemusic" };
+  const TYPE = { AudioQuiz: "audio", VanligQuiz: "plain", BildeQuiz: "image", BilderMusikk: "imagemusic" };
+  // Client 19 Dec 2026: Kryssord and BilderMusikk are held back, the list has no rows of them.
+  const noHeldBack = (rows) => assert.deepStrictEqual(rows.filter((r) => ["Kryssord", "BilderMusikk"].includes(r.category)), [], "no held-back categories");
 
   const stamp = Date.now().toString(36);
   const PASSWORD = "E2e-test-1234";
@@ -124,7 +126,8 @@ async function catalogRows(browser) {
     const unapproved = await register("unapproved");
     await check("just registered (not approved, 'Not Paid'): only shows open to all registered", async () => {
       const { rows } = await catalogRows(await loginAs(unapproved));
-      assert.ok(rows.length >= 10, `catalog has ${rows.length} rows`);
+      assert.ok(rows.length >= 5, `catalog has ${rows.length} rows`);
+      noHeldBack(rows);
       expectRows(rows, () => "Låst");
     });
 
@@ -142,7 +145,7 @@ async function catalogRows(browser) {
     });
     await check("A. Start on a locked picture quiz: refused, back to the catalog with the message", async () => {
       const { rows } = await catalogRows(testBrowser);
-      const locked = rows.find((r) => r.state === "Låst" && tiers[r.id] !== "demo"); // a demo show says demo_not_allowed
+      const locked = rows.find((r) => r.category === "BildeQuiz" && r.state === "Låst" && tiers[r.id] !== "demo"); // a demo show says demo_not_allowed
       const r = await testBrowser.go(`/home/open_quiz/${TYPE[locked.category]}/${locked.id}`);
       assert.match(r.location || "", /home\/sporreleker\?access=not_allowed/);
       const back = await testBrowser.go("/home/sporreleker?access=not_allowed");
@@ -199,7 +202,7 @@ async function catalogRows(browser) {
     await adminSets(c1, { access, add_show: `${TYPE[p1.category]}:${p1.id}`, add_days: "3" });
     await adminSets(c1, { approve: false, access, add_show: `${TYPE[p2.category]}:${p2.id}`, add_days: "3" });
     const c1Browser = await loginAs(c1);
-    await check("C1. 2 quizer i 3 dager (paid): exactly the 2 picked shows open, plus Demo", async () => {
+    await check("C1. per show (paid, picked by the admin): exactly the picked shows open, plus Demo", async () => {
       expectRows((await catalogRows(c1Browser)).rows, (r) => ([p1.id, p2.id].includes(r.id) ? "open" : "Låst"), { demoOpen: true });
     });
     await check("C1. first Start begins the 3 days (saved in the database), second Start keeps the clock", async () => {
@@ -222,7 +225,8 @@ async function catalogRows(browser) {
       for (const b of [new Browser(), await loginAs(unapproved), c1Browser]) {
         const { rows, redirect } = await catalogRows(b);
         assert.strictEqual(redirect, undefined);
-        assert.ok(rows.length >= 10 && rows.every((r) => r.state === "as today"));
+        assert.ok(rows.length >= 5 && rows.every((r) => r.state === "as today"));
+        noHeldBack(rows);
       }
     });
     await check("switch OFF: Start opens the player for anyone", async () => {

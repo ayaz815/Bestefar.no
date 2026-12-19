@@ -14,6 +14,8 @@ function base_url($path = '') { return 'https://bestefar.no/' . ltrim($path, '/'
 $data = array(
 	'page_name' => $page === 'partial' ? 'sporreleker' : $page,
 	'quiz_type' => '', 'sort' => 'date', 'dir' => 'desc', 'access_message' => '',
+	// As Home::sporreleker() passes them (Access_model::CATALOG_TYPES / TOUCH_TYPES).
+	'catalog_types' => array('AudioQuiz', 'VanligQuiz', 'BildeQuiz'), 'touch_types' => array('AudioQuiz', 'VanligQuiz'),
 	'quizzes' => array(
 		array('external_id' => 'a1', 'name' => 'Elvis Presley', 'date' => '2026-09-25', 'quiz_type' => 'AudioQuiz',
 			'question_count' => 16, 'info' => 'Rock', 'music_type' => 'Musikk'),

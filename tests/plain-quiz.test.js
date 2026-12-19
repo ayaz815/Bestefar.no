@@ -118,7 +118,6 @@ test("catalog list: Vanlig Quiz rows come from the backend's plain-quiz list wit
 
 test("catalog page: VanligQuiz category, PDF and Start (desktop view and phone popup)", () => {
   const view = fs.readFileSync(path.join(app, "views", "frontend", "sporreleker.php"), "utf8");
-  assert.match(view, /home\/sporreleker\?type=VanligQuiz/);
   assert.match(view, /'VanligQuiz' => 'plain-quiz'/);
   assert.match(view, /'VanligQuiz'\s*=> 'https:\/\/bestefar\.no\/bestefar-plain\/index\.html\?show=%s'/);
   const js = read("httpd.www/assets/frontend/js/sporreleker.js");
@@ -126,6 +125,7 @@ test("catalog page: VanligQuiz category, PDF and Start (desktop view and phone p
   assert.match(js, /VanligQuiz: 'https:\/\/bestefar\.no\/bestefar-plain\/index\.html\?show=\{id\}'/);
   const rows = [{ quiz_type: "VanligQuiz", external_id: "p1", name: "Fredag", question_count: 20, date: "2026-12-07", info: "Om alt", tier: "restricted" }];
   const html = run("render", { vars: { quizzes: rows, quiz_type: "", sort: "", dir: "desc", access_message: "" } }).html;
+  assert.match(html, /home\/sporreleker\?type=VanligQuiz" class="">VanligQuiz<\/a>/, "in the Kategorier menu");
   assert.match(html, /https:\/\/api\.bestefar\.no\/api\/plain-quiz\/pdf\/p1/);
   assert.match(html, /https:\/\/bestefar\.no\/bestefar-plain\/index\.html\?show=p1/);
 });
@@ -251,7 +251,7 @@ test("player page: the parts the script needs, the catalog button, no-cache rule
   for (const id of ["pq-app", "pq-catalog", "pq-list-btn", "pq-top-title", "pq-title", "pq-quiz-name", "pq-start", "pq-question", "pq-question-box", "pq-question-text", "pq-answer-box", "pq-answer-hint", "pq-answer-text", "pq-show-notes", "pq-author", "pq-author-name", "pq-list", "pq-list-items", "pq-end", "pq-restart", "pq-end-list", "pq-prev", "pq-next", "pq-notes", "pq-notes-body", "pq-message", "pq-main", "pq-loading"]) {
     assert.match(html, new RegExp(`id="${id}"`), id);
   }
-  assert.match(html, /<script src="\.\/data\/plain\.js\?v=20261216"><\/script>/, "new script version, so browsers load the new player");
+  assert.match(html, /<script src="\.\/data\/plain\.js\?v=20261219"><\/script>/, "new script version, so browsers load the new player");
   assert.match(html, /100svh/, "phone height without the address-bar jump");
   // Found in the browser 7 Dec: the flex parts ignored the hidden attribute.
   assert.match(html, /\[hidden\] \{ display: none !important; \}/);

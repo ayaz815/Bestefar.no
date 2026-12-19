@@ -130,8 +130,8 @@ $show_slots = order_plans()['per_show']['shows'];
 									</div>
 								</form>
 								<script>
-								// The quiz pickers only belong to the 2-quiz plan, and a quiz picked in one
-								// can't be picked in the other (the server checks both again).
+								// The quiz pickers only belong to the 3-quiz plan, and a quiz picked in one
+								// can't be picked in another (the server checks them all again).
 								(function () {
 									var form = document.getElementById('order_form');
 									var shows = document.getElementById('order_shows');

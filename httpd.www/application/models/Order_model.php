@@ -25,13 +25,14 @@ class Order_model extends CI_Model {
 
 	// 'type:id' => 'Category - name' for every show a customer can pick
 	// (same values as the admin "Picked shows" list, see Access_model::QUIZ_TYPES).
-	// Sorted by type (AudioQuiz, BildeQuiz, BilderMusikk), newest first inside each
-	// type like the quiz list (client 26 Nov 2026: "sorted by type and by date").
+	// Only the categories the quiz list shows (Access_model::CATALOG_TYPES: BilderMusikk
+	// is held back since 19 Dec 2026). Sorted by type in that order, newest first inside
+	// each type like the quiz list (client 26 Nov 2026: "sorted by type and by date").
 	public function show_choices() {
 		$this->load->model('Access_model');
-		$rank = array_flip(array_keys(Access_model::QUIZ_TYPES));
+		$rank = array_flip(array_values(array_intersect(Access_model::CATALOG_TYPES, array_keys(Access_model::QUIZ_TYPES))));
 		$quizzes = array();
-		foreach ($this->Admin_model->get_quizzes_catalog('', 'date', 'desc') as $i => $quiz) {
+		foreach ($this->Admin_model->get_quizzes_catalog(Access_model::CATALOG_TYPES, 'date', 'desc') as $i => $quiz) {
 			if (isset($rank[$quiz['quiz_type']])) {
 				$quizzes[] = array('rank' => $rank[$quiz['quiz_type']], 'i' => $i, 'quiz' => $quiz);
 			}
