@@ -1,0 +1,9 @@
+# BildeQuiz player: always revalidate the pages with the server (cheap 304 when
+# unchanged), like bestefar-audio/ and bestefar-plain/. Without this the host
+# sends no cache headers and browsers keep an old copy after an upload
+# (19 Dec 2026: new start screen and "Nyttig å vite" formatting).
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>

@@ -255,3 +255,11 @@ test("p9: BildeQuiz notes keep bold, italic, underline, bullet and numbered list
   assert.match(rule("#notes-content p"), /font-weight: 400 !important/);
   assert.match(html, /notesContent\.innerHTML =\s*q && q\.notes \? q\.notes/);
 });
+
+test("p4+p9: the BildeQuiz player pages are always checked with the server, like the other players (new .htaccess)", () => {
+  const file = path.join(www, "bestefar-image", ".htaccess");
+  assert.ok(fs.existsSync(file), "bestefar-image/.htaccess");
+  const rules = fs.readFileSync(file, "utf8");
+  assert.match(rules, /<FilesMatch "\\.\(html\|js\|css\)\$">\s*Header set Cache-Control "no-cache, must-revalidate"/);
+  assert.strictEqual(rules.replace(/^#.*\n/gm, ""), fs.readFileSync(path.join(www, "bestefar-plain", ".htaccess"), "utf8").replace(/^#.*\n/gm, ""), "same rule as bestefar-plain");
+});
