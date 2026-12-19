@@ -6,6 +6,7 @@ Short, newest-first log of what's actually shipped in this repo, so a new sessio
 
 Hold these for one combined email once the current batch of fixes is done - don't send piecemeal.
 
+- 2026-12-19 Client comments 19 Dec ("Comments 19.12.26.pdf"): phone/tablet menu "Spørreleker"; quiz list without Kryssord/BilderMusikk, phones/iPad only AudioQuiz + VanligQuiz, 20 per page; order 3 quizer kr 210; mail fallback to PHP mail() + logs/email-<date>.php; Vanlig Quiz auto full screen; BildeQuiz start screen + notes formatting + .htaccess no-cache - `6747e1c`, `1f2a849`
 - **Missing article pictures (24 Nov 2026):** still 404 on live: article 81 "Lider også du av Mobil-paralyse?" (`Paralyse.jpg`) and article 86 "Start en quiz når som helst og hvor som helst fra mobilen din" (`IMG_7157.JPEG`). Asked 24 Nov; Per Olav (25 Nov) will find other pictures this week.
 
 - **Admin profile picture (5 Nov 2026):** the admin top bar logo and profile picture were uploaded in admin Settings from the website's own Logo-1 and Bf icon. Ask Per Olav if he wants his own picture or a different logo there, and for the original logo files.
