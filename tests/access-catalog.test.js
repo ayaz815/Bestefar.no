@@ -57,7 +57,16 @@ test("REGRESSION: switch off, the catalog HTML matches main's view (ignoring ind
     .replace(/<nav class="quiz-pager" id="quizPager" aria-label="Sider" hidden><\/nav>\s*/, "");
   assert.notStrictEqual(now19, nowWithoutReveal, "the 19 Dec additions are there");
   const before19 = beforeWithoutLink.replace(/TekstQuiz/g, "Kryssord").replace(/<a href="[^"]*type=(Kryssord|BilderMusikk)" class="">\w+<\/a>\s*/g, "");
-  assert.strictEqual(squash(noComments(now19)).trim(), squash(noComments(before19)).trim());
+  // 23 Dec 2026 (client): columns Dato, Navn, Ant spørsmål, Kategorier (was Dato, Kategorier,
+  // Navn, Ant spørsmål), with class names instead of positions, and a type icon for phones.
+  // Put back the old order and drop the icon; the rest must be the same.
+  const undo23 = (html) => html
+    .replace(/<span class="quiz-type-icon"[^>]*><svg[\s\S]*?<\/svg><\/span> /g, "")
+    .replace(/(<th class="quiz-date-col">.*?<\/th> )<th class="quiz-name-col">(.*?<\/th> )<th class="align-center quiz-count-col">(.*?<\/th> )<th class="quiz-type-col">(.*?<\/th> )/, '$1<th>$4<th>$2<th class="align-center">$3')
+    .replace(/(<td class="quiz-date">[^<]*<\/td> )<td class="quiz-name">([^<]*<\/td> )(<td class="align-center quiz-count">[^<]*<\/td> )<td class="quiz-type">([^<]*<\/td> )/g, "$1<td>$4<td>$2$3");
+  const now23 = squash(noComments(now19)).trim();
+  assert.notStrictEqual(undo23(now23), now23, "the 23 Dec column order and icons are there");
+  assert.strictEqual(undo23(now23), squash(noComments(before19)).trim());
 });
 
 test("REGRESSION: switch off, open_quiz still opens the player for anyone", () => {

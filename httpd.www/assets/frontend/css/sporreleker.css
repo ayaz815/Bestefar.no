@@ -62,10 +62,15 @@ table.quiz-table td{ padding:6px 10px; background:#ffc200; color:#000; border-bo
    content instead means the icons sit flush against this column's own right
    padding, which is what actually controls the end margin. */
 .quiz-icons-col{ width:120px; }
-/* Narrow Kategorier so Navn starts a little earlier and gets the freed-up
-   width - quiz names are often longer than category names and were the
-   ones running out of room. */
-table.quiz-table th:nth-child(2), table.quiz-table td:nth-child(2){ width:150px; }
+/* Column order Dato, Navn, Ant spørsmål, Kategorier (client 23 Dec 2026,
+   "PC_listing_new.jpg"): Navn starts about a fifth into the table, Ant spørsmål
+   and Kategorier sit just before the icons, Navn gets the rest. Both narrow
+   columns fit their heading plus the sort arrow on one line. */
+.quiz-date-col{ width:21%; }
+.quiz-count-col{ width:128px; }
+.quiz-type-col{ width:114px; }
+/* The type icon is for phones only (see the max-width:767px block). */
+.quiz-type-icon{ display:none; }
 table.quiz-table td.quiz-info-cell{ text-align:right; padding-right:20px; }
 /* Per the latest feedback, the start margin (before Dato) must match the end
    margin (after the PDF icon) - both 20px now, scoped to just this column so
@@ -165,10 +170,15 @@ a.quiz-start{ cursor:pointer; }
 	.quiz-catalog-head{ display:none; }
 	.quiz-mobile-head{ display:flex; justify-content:space-between; align-items:baseline; font-size:22px; margin-bottom:12px; }
 	.quiz-mobile-head span:last-child{ font-size:17px; color:#555; }
-	table.quiz-table th:nth-child(2), table.quiz-table td:nth-child(2),
-	table.quiz-table th:nth-child(4), table.quiz-table td:nth-child(4),
-	table.quiz-table th:nth-child(5), table.quiz-table td:nth-child(5){ display:none; }
-	table.quiz-table td:nth-child(3){ white-space:normal; width:auto; }
+	table.quiz-table .quiz-count-col, table.quiz-table td.quiz-count,
+	table.quiz-table .quiz-type-col, table.quiz-table td.quiz-type{ display:none; }
+	table.quiz-table td.quiz-name{ white-space:normal; width:auto; }
+	/* Last column: only the quiz type icon (client 23 Dec 2026, "Mobile_listing.jpg");
+	   info, PDF and Start stay in the tap popup. */
+	table.quiz-table .quiz-icons-col{ width:1%; }
+	table.quiz-table td.quiz-info-cell{ padding:4px 10px 4px 6px; white-space:nowrap; }
+	td.quiz-info-cell .quiz-icons{ display:none; }
+	.quiz-type-icon{ display:inline-flex; vertical-align:middle; }
 	.quiz-row{ cursor:pointer; }
 	/* Safety net, not the primary fix now that only Dato+Navn show - a very
 	   long name just wraps via white-space:normal above; this only kicks in

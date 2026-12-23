@@ -5,6 +5,15 @@
 $catalog_types = isset($catalog_types) ? $catalog_types : Access_model::CATALOG_TYPES;
 $touch_types   = isset($touch_types) ? $touch_types : Access_model::TOUCH_TYPES;
 $touch_hidden  = function($type) use ($touch_types){ return in_array($type, $touch_types, true) ? '' : ' data-touch-hidden="1"'; };
+// Phones show an icon per quiz type at the end of each row instead of the Kategorier
+// column (client 23 Dec 2026, "Mobile_listing.jpg"): speaker = AudioQuiz, sheet with
+// pencil = VanligQuiz, picture = BildeQuiz. Black outlines, coloured by the row text.
+$type_svg = function($paths){ return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$paths.'</svg>'; };
+$type_icons = array(
+	'AudioQuiz'  => $type_svg('<path d="M3 9.5h3.5L11 5.5v13l-4.5-4H3z"/><path d="M14.5 9.2a4 4 0 0 1 0 5.6"/><path d="M17.2 6.6a7.6 7.6 0 0 1 0 10.8"/>'),
+	'VanligQuiz' => $type_svg('<path d="M14 21H5V3h9l4 4v3"/><path d="M14 3v4h4"/><path d="M8 9.5h6M8 12.5h5M8 15.5h3"/><path d="M19 12.5l2 2-6 6h-2v-2z"/>'),
+	'BildeQuiz'  => $type_svg('<rect x="3" y="5" width="18" height="14" rx="1.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M3.5 17.5l5-5 4 4 2.5-2.5 5 5"/>'),
+);
 ?>
 <div class="quiz-catalog">
 	<div class="quiz-catalog-head">
@@ -55,10 +64,11 @@ $touch_hidden  = function($type) use ($touch_types){ return in_array($type, $tou
 	<table class="quiz-table">
 		<thead>
 			<tr>
+				<?php /* Order Dato, Navn, Ant spørsmål, Kategorier (client 23 Dec 2026, "PC_listing_new.jpg"). */ ?>
 				<th class="quiz-date-col"><?php echo quiz_sort_link('Dato', 'date', $sort, $dir, $quiz_type); ?></th>
-				<th><?php echo quiz_sort_link('Kategorier', 'category', $sort, $dir, $quiz_type); ?></th>
-				<th><?php echo quiz_sort_link('Navn', 'name', $sort, $dir, $quiz_type); ?></th>
-				<th class="align-center"><?php echo quiz_sort_link('Ant spørsmål', 'count', $sort, $dir, $quiz_type); ?></th>
+				<th class="quiz-name-col"><?php echo quiz_sort_link('Navn', 'name', $sort, $dir, $quiz_type); ?></th>
+				<th class="align-center quiz-count-col"><?php echo quiz_sort_link('Ant spørsmål', 'count', $sort, $dir, $quiz_type); ?></th>
+				<th class="quiz-type-col"><?php echo quiz_sort_link('Kategorier', 'category', $sort, $dir, $quiz_type); ?></th>
 				<th class="quiz-icons-col"></th>
 			</tr>
 		</thead>
@@ -75,10 +85,13 @@ $touch_hidden  = function($type) use ($touch_types){ return in_array($type, $tou
 				?>
 					<tr class="quiz-row" data-id="<?php echo htmlspecialchars($quiz['external_id']); ?>" data-name="<?php echo htmlspecialchars($quiz['name']); ?>" data-date="<?php echo htmlspecialchars($quiz_date_fmt); ?>" data-category="<?php echo htmlspecialchars($quiz['quiz_type']); ?>" data-count="<?php echo (int) $quiz['question_count']; ?>" data-info="<?php echo htmlspecialchars($quiz_info_text); ?>" data-musictype="<?php echo htmlspecialchars(!empty($quiz['music_type']) ? $quiz['music_type'] : ''); ?>"<?php echo $quiz_access_attrs; ?><?php echo $touch_hidden($quiz['quiz_type']); ?>>
 						<td class="quiz-date"><?php echo $quiz_date_fmt; ?></td>
-						<td><?php echo htmlspecialchars($quiz['quiz_type']); ?></td>
-						<td><?php echo htmlspecialchars($quiz['name']); ?></td>
+						<td class="quiz-name"><?php echo htmlspecialchars($quiz['name']); ?></td>
 						<td class="align-center quiz-count"><?php echo (int) $quiz['question_count']; ?></td>
+						<td class="quiz-type"><?php echo htmlspecialchars($quiz['quiz_type']); ?></td>
 						<td class="quiz-info-cell">
+							<?php if(isset($type_icons[$quiz['quiz_type']])){ ?>
+							<span class="quiz-type-icon" role="img" aria-label="<?php echo htmlspecialchars($quiz['quiz_type']); ?>" title="<?php echo htmlspecialchars($quiz['quiz_type']); ?>"><?php echo $type_icons[$quiz['quiz_type']]; ?></span>
+							<?php } ?>
 							<span class="quiz-icons">
 								<button type="button" class="quiz-info" onclick="quizInfoToggle(this)">i
 									<span class="quiz-info-popup<?php echo empty($quiz['info']) ? ' empty' : ''; ?>">
