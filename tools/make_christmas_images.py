@@ -2,9 +2,12 @@
 
 Draws a Santa hat on the blue "B" and a red ribbon bow on the key, on top of the
 original pictures, same size as the originals so the header does not move.
-Run from the repo root:  python3 tools/make_christmas_images.py
+Run from the repo root:  python3 tools/make_christmas_images.py [<generator public dir>]
 Writes httpd.www/assets/frontend/images/logo/logo_jul-*.png and key_jul*.png.
+With the generator's public folder (~/Per Olav Projects/frontend/public) it also writes
+logo_jul.jpeg there: the same hat, scaled onto the generator's smaller logo.jpeg (582x180).
 """
+import sys
 import math
 import os
 from PIL import Image, ImageDraw
@@ -69,21 +72,24 @@ def compose(base_name, draw_fn, out_stem, sizes):
         img.save(os.path.join(LOGO_DIR, out_stem + suffix + ".png"), optimize=True)
 
 
-def santa_hat(d):
+def santa_hat(d, place=lambda p: p, s=1.0):
     # Logo 982x333: the "B" is x 53-177, y 41-293; the "e" starts at x 207, top y 113.
+    # place/s move and scale the hat onto another logo (the generator's).
+    poly_ = lambda pts, fill: poly(d, [place(p) for p in pts], fill)
+    circle_ = lambda x, y, r, fill: circle(d, *place((x, y)), r * s, fill)
     cone = path(("M", (44, 40)), ("C", (56, 18), (98, 4), (148, 4)), ("C", (198, 4), (236, 30), (250, 68)),
                 ("L", (232, 76)), ("C", (220, 54), (204, 42), (188, 40)), ("L", (198, 50)))
     shade = path(("M", (150, 5)), ("C", (198, 4), (236, 30), (250, 68)), ("L", (232, 76)),
                  ("C", (220, 54), (204, 42), (188, 40)), ("C", (184, 24), (170, 12), (150, 5)))
     shine = path(("M", (58, 40)), ("C", (68, 22), (96, 11), (128, 9)), ("C", (100, 17), (80, 28), (72, 42)))
-    poly(d, cone, RED)
-    poly(d, shade, RED_DARK)
-    poly(d, shine, RED_LIGHT)
+    poly_(cone, RED)
+    poly_(shade, RED_DARK)
+    poly_(shine, RED_LIGHT)
     band_c = (120, 55)
-    poly(d, rotate(rounded_rect(34, 36, 206, 74, 19), 3.7, band_c), FUR_SHADE)
-    poly(d, rotate(rounded_rect(34, 36, 206, 67, 15.5), 3.7, band_c), FUR)
-    circle(d, 244, 79, 21, FUR_SHADE)   # pompom, above the "e" (bottom at y 100)
-    circle(d, 241, 75, 18, FUR)
+    poly_(rotate(rounded_rect(34, 36, 206, 74, 19), 3.7, band_c), FUR_SHADE)
+    poly_(rotate(rounded_rect(34, 36, 206, 67, 15.5), 3.7, band_c), FUR)
+    circle_(244, 79, 21, FUR_SHADE)   # pompom, above the "e" (bottom at y 100)
+    circle_(241, 75, 18, FUR)
 
 
 def ribbon_bow(d):
@@ -107,9 +113,24 @@ def ribbon_bow(d):
     poly(d, rounded_rect(590, 90, 606, 104, 6), RED_LIGHT)
 
 
+def generator_logo(public_dir):
+    # Generator logo.jpeg 582x180 (black, no transparency): its "B" is x 32-90, y 22-143,
+    # about 0.48 of the website's B (x 54-176, y 42-292) -> same hat, scaled and moved.
+    s = 0.48
+    place = lambda p: (32 + (p[0] - 54) * s, 22 + (p[1] - 42) * s)
+    base = Image.open(os.path.join(public_dir, "logo.jpeg")).convert("RGBA")
+    over, d = layer(base.size)
+    santa_hat(d, place, s)
+    over = over.resize(base.size, Image.LANCZOS)
+    Image.alpha_composite(base, over).convert("RGB").save(
+        os.path.join(public_dir, "logo_jul.jpeg"), quality=92, optimize=True)
+
+
 if __name__ == "__main__":
     compose("logo_3000-982x333.png", santa_hat, "logo_jul",
             [(982, 333, "-982x333"), (768, 260, "-768x260"), (300, 101, "-300x101")])
     compose("key_3-1.png", ribbon_bow, "key_jul",
             [(951, 408, ""), (768, 329, "-768x329"), (300, 129, "-300x129")])
+    if len(sys.argv) > 1:
+        generator_logo(sys.argv[1])
     print("done")

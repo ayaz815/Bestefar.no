@@ -126,3 +126,4 @@
 </script>
 
 
+<?php $this->load->view('christmas_greeting', array('bf_area' => 'admin')); // holiday greeting for Per Olav 24-28 Dec 2026 ?>

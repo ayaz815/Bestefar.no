@@ -34,3 +34,4 @@ var elementorFrontendConfig = {"environmentMode":{"edit":false,"wpPreview":false
          mobileNav.toggleClass('menu-open');
      }
 </script>
+<?php $this->load->view('christmas_greeting', array('bf_area' => 'site')); // holiday greeting 24-28 Dec 2026 ?>
