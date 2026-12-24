@@ -37,14 +37,14 @@ test("p5: the list shows AudioQuiz, VanligQuiz, BildeQuiz; Kryssord and BilderMu
   assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz"], "Kryssord/BilderMusikk not even fetched");
 });
 
-test("p5: on phones and iPad only AudioQuiz + VanligQuiz: BildeQuiz rows and menu link are marked for touch screens", () => {
+// Changed 24 Dec 2026 (client: once the videos are fixed, "we can put ImageQuiz into phone
+// and iPads lists as well"): all three on phones and iPad; the touch-screen hiding stays
+// for types that come back later (Kryssord), see tests/bildequiz-on-phones-24-dec.test.js.
+test("p5: phones and iPad list AudioQuiz, VanligQuiz and BildeQuiz (BildeQuiz added 24 Dec)", () => {
   const rows = [row("AudioQuiz", "a1"), row("VanligQuiz", "p1"), row("BildeQuiz", "i1")];
   const html = php("access_harness.php", "render", { vars: { quizzes: rows, quiz_type: "", sort: "", dir: "desc", access_message: "" } }).html;
-  const marked = (type) => new RegExp(`<tr class="quiz-row"[^>]*data-category="${type}"[^>]*data-touch-hidden="1"`).test(html);
-  assert.strictEqual(marked("BildeQuiz"), true);
-  assert.strictEqual(marked("AudioQuiz"), false);
-  assert.strictEqual(marked("VanligQuiz"), false);
-  assert.match(html, /type=BildeQuiz" class="" data-touch-hidden="1">BildeQuiz<\/a>/);
+  assert.doesNotMatch(html, /data-touch-hidden/);
+  assert.match(html, /type=BildeQuiz" class="">BildeQuiz<\/a>/);
   assert.match(html, /type=AudioQuiz" class="">AudioQuiz<\/a>/);
   // CSS and JS use the same touch-screen test.
   const css = read("assets", "frontend", "css", "sporreleker.css");

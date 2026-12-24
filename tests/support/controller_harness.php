@@ -118,4 +118,5 @@ if ($action === 'ajax') {
 	$out['catalog_args'] = $deps['Admin_model']->catalog_args;
 	$out['view'] = $view['name'];
 	$out['quiz_type'] = $view['data']['quiz_type'];
+	$out['touch_types'] = isset($view['data']['touch_types']) ? $view['data']['touch_types'] : null;
 }

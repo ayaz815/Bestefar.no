@@ -21,10 +21,12 @@ class Access_model extends CI_Model {
 	// not working properly"). Add a type here to show it again.
 	const CATALOG_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz');
 
-	// Phones and tablets (iPad) list only these (client 19 Dec 2026: "Only these
-	// two on mobile and iPad", BildeQuiz on desktop/PC only). The page hides the
-	// other rows with a touch-screen test, see sporreleker.css / sporreleker.js.
-	const TOUCH_TYPES = array('AudioQuiz', 'VanligQuiz');
+	// Phones and tablets (iPad) list only these. The page hides the other rows with
+	// a touch-screen test, see sporreleker.css / sporreleker.js. 19 Dec 2026 the
+	// client kept BildeQuiz to PC (its videos were too big for phones); 24 Dec 2026,
+	// videos made small: "we can put ImageQuiz into phone and iPads lists as well".
+	// Kryssord comes later, when it is finished.
+	const TOUCH_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz');
 
 	const PLAYER_URLS = array(
 		'audio'      => 'https://bestefar.no/bestefar-audio/index.html?screen=1&show=%s&autostart=1',
