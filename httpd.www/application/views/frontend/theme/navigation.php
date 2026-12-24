@@ -1,3 +1,7 @@
+<?php // Christmas pictures 24-28 Dec 2026, see helpers/christmas_helper.php
+$this->load->helper('christmas');
+$bf_logo = bf_christmas_on() ? 'logo_jul' : 'logo_3000';
+$bf_key = bf_christmas_on() ? 'key_jul' : 'key_3-1'; ?>
 <header id="masthead" itemscope="itemscope" itemtype="https://schema.org/WPHeader">
 			<p class="main-title bhf-hidden" itemprop="headline"><a href="<?php echo base_url(); ?>" title="Bestefar" rel="home">Bestefar</a></p>
 					<div data-elementor-type="wp-post" data-elementor-id="241" class="elementor elementor-241" data-elementor-post-type="elementor-hf">
@@ -9,7 +13,7 @@
 				<div class="elementor-widget-container">
 			<style>/*! elementor - v3.18.0 - 08-12-2023 */
 .elementor-widget-image{text-align:center}.elementor-widget-image a{display:inline-block}.elementor-widget-image a img[src$=".svg"]{width:48px}.elementor-widget-image img{vertical-align:middle;display:inline-block}</style>													<a href="<?php echo base_url();?>home">
-							<img width="982" height="333" src="<?php echo base_url(); ?>assets/frontend/images/logo/logo_3000-982x333.png" class="attachment-large size-large wp-image-151" alt="" srcset="<?php echo base_url(); ?>assets/frontend/images/logo/logo_3000-982x333.png 982w, <?php echo base_url(); ?>assets/frontend/images/logo/logo_3000-300x101.png 300w, <?php echo base_url(); ?>assets/frontend/images/logo/logo_3000-768x260.png 768w" sizes="(max-width: 982px) 100vw, 982px" />								</a>
+							<img width="982" height="333" src="<?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_logo; ?>-982x333.png" class="attachment-large size-large wp-image-151" alt="" srcset="<?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_logo; ?>-982x333.png 982w, <?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_logo; ?>-300x101.png 300w, <?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_logo; ?>-768x260.png 768w" sizes="(max-width: 982px) 100vw, 982px" />								</a>
 															</div>
 				</div>
 					</div>
@@ -19,7 +23,7 @@
 				<div class="dropdown elementor-element elementor-element-8e3e1fa elementor-widget elementor-widget-image" data-id="8e3e1fa" data-element_type="widget" data-widget_type="image.default">
 					<div class="  elementor-widget-container">
 						<a href="#">
-							<img width="951" height="408" src="<?php echo base_url(); ?>assets/frontend/images/logo/key_3-1.png" class="attachment-large size-large wp-image-150" alt="" srcset="<?php echo base_url(); ?>assets/frontend/images/logo/key_3-1.png 951w, <?php echo base_url(); ?>assets/frontend/images/logo/key_3-1-300x129.png 300w, <?php echo base_url(); ?>assets/frontend/images/logo/key_3-1-768x329.png 768w" sizes="(max-width: 951px) 100vw, 951px" />
+							<img width="951" height="408" src="<?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_key; ?>.png" class="attachment-large size-large wp-image-150" alt="" srcset="<?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_key; ?>.png 951w, <?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_key; ?>-300x129.png 300w, <?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_key; ?>-768x329.png 768w" sizes="(max-width: 951px) 100vw, 951px" />
 						</a>
 					</div>
 					<div class="dropdown-content">
@@ -138,7 +142,7 @@
 								<div class="elementor-element elementor-element-4c66180 elementor-widget elementor-widget-image" data-id="4c66180" data-element_type="widget" data-widget_type="image.default">
 				<div class="elementor-widget-container">
 																<a href="<?php echo base_url();?>home">
-							<img style="margin-left:3px !important" width="982" height="333" src="<?php echo base_url(); ?>assets/frontend/images/logo/logo_3000-982x333.png" class="attachment-large size-large wp-image-151" alt="" srcset="<?php echo base_url(); ?>assets/frontend/images/logo/logo_3000-982x333.png 982w, <?php echo base_url(); ?>assets/frontend/images/logo/logo_3000-300x101.png 300w, <?php echo base_url(); ?>assets/frontend/images/logo/logo_3000-768x260.png 768w" sizes="(max-width: 982px) 100vw, 982px" />								</a>
+							<img style="margin-left:3px !important" width="982" height="333" src="<?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_logo; ?>-982x333.png" class="attachment-large size-large wp-image-151" alt="" srcset="<?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_logo; ?>-982x333.png 982w, <?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_logo; ?>-300x101.png 300w, <?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_logo; ?>-768x260.png 768w" sizes="(max-width: 982px) 100vw, 982px" />								</a>
 															</div>
 				</div>
 					</div>
@@ -148,7 +152,7 @@
 			<div class="dropdown elementor-element elementor-element-eae3730 elementor-widget elementor-widget-image" data-id="eae3730" data-element_type="widget" data-widget_type="image.default" onclick="hide_dropdown();">
 				<div class="elementor-widget-container">
 					<a href="#">
-						<img width="951" height="408" src="<?php echo base_url(); ?>assets/frontend/images/logo/key_3-1.png" class="attachment-large size-large wp-image-150" alt="" srcset="<?php echo base_url(); ?>assets/frontend/images/logo/key_3-1.png 951w, <?php echo base_url(); ?>assets/frontend/images/logo/key_3-1-300x129.png 300w, <?php echo base_url(); ?>assets/frontend/images/logo/key_3-1-768x329.png 768w" sizes="(max-width: 951px) 100vw, 951px" />
+						<img width="951" height="408" src="<?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_key; ?>.png" class="attachment-large size-large wp-image-150" alt="" srcset="<?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_key; ?>.png 951w, <?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_key; ?>-300x129.png 300w, <?php echo base_url(); ?>assets/frontend/images/logo/<?php echo $bf_key; ?>-768x329.png 768w" sizes="(max-width: 951px) 100vw, 951px" />
 					</a>
 					</div>
 					<div class="dropdown-content">

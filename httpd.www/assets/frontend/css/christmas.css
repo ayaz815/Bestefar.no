@@ -1,0 +1,42 @@
+/* Christmas look, 24-28 Dec 2026. theme/head.php loads this file only in those days
+   (helpers/christmas_helper.php). The Santa hat and the bow are in the pictures
+   themselves (images/logo/logo_jul-*, key_jul*); this file adds light snow in the
+   black header, desktop (f43b260) and phone/tablet (54cc628). */
+#masthead .elementor-element-f43b260,
+#masthead .elementor-element-54cc628 { position: relative; }
+
+#masthead .elementor-element-f43b260::after,
+#masthead .elementor-element-54cc628::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 0;            /* over the logo and key, under the login menu (z-index 1) */
+	pointer-events: none;  /* clicks and taps go through to the logo, key and menu */
+	/* three layers of flakes; wide tiles with flakes at different heights, so no rows show */
+	background-image:
+		radial-gradient(circle at 7% 12%, rgba(255,255,255,0.85) 0 1.6px, transparent 2.4px),
+		radial-gradient(circle at 33% 58%, rgba(255,255,255,0.7) 0 1.3px, transparent 2.0px),
+		radial-gradient(circle at 61% 27%, rgba(255,255,255,0.75) 0 1.5px, transparent 2.2px),
+		radial-gradient(circle at 88% 79%, rgba(255,255,255,0.7) 0 1.2px, transparent 1.8px),
+		radial-gradient(circle at 18% 71%, rgba(255,255,255,0.9) 0 2.0px, transparent 3.0px),
+		radial-gradient(circle at 47% 9%, rgba(255,255,255,0.8) 0 1.8px, transparent 2.7px),
+		radial-gradient(circle at 72% 46%, rgba(255,255,255,0.75) 0 2.1px, transparent 3.2px),
+		radial-gradient(circle at 95% 88%, rgba(255,255,255,0.85) 0 1.7px, transparent 2.5px),
+		radial-gradient(circle at 26% 35%, rgba(255,255,255,0.65) 0 2.6px, transparent 3.9px),
+		radial-gradient(circle at 55% 80%, rgba(255,255,255,0.7) 0 2.4px, transparent 3.6px),
+		radial-gradient(circle at 83% 15%, rgba(255,255,255,0.6) 0 2.8px, transparent 4.2px);
+	background-size: 523px 170px, 523px 170px, 523px 170px, 523px 170px, 611px 230px, 611px 230px, 611px 230px, 611px 230px, 709px 310px, 709px 310px, 709px 310px;
+	animation: bf-snow 18s linear infinite;
+}
+
+/* Each layer falls exactly one tile per round, so the loop has no jump;
+   the bigger flakes fall faster (closer). */
+@keyframes bf-snow {
+	from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+	to   { background-position: 0 170px, 0 170px, 0 170px, 0 170px, 0 230px, 0 230px, 0 230px, 0 230px, 0 310px, 0 310px, 0 310px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	#masthead .elementor-element-f43b260::after,
+	#masthead .elementor-element-54cc628::after { animation: none; }
+}

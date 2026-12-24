@@ -147,7 +147,9 @@ test("regression: catalog page layout override (sticky footer) is still in the c
 // (as wide as the picture) while the picture is a % of the link, so both were 0 px
 // until the picture loaded. Shared header, all pages.
 const themeHead = fs.readFileSync(path.join(app, "views", "frontend", "theme", "head.php"), "utf8");
-const nav = fs.readFileSync(path.join(app, "views", "frontend", "theme", "navigation.php"), "utf8");
+// The header as it is outside the Christmas days (24-28 Dec 2026, helpers/christmas_helper.php).
+const nav = fs.readFileSync(path.join(app, "views", "frontend", "theme", "navigation.php"), "utf8")
+  .replace(/<\?php echo \$bf_logo; \?>/g, "logo_3000").replace(/<\?php echo \$bf_key; \?>/g, "key_3-1");
 
 test("header logo and key links are full-width blocks, so the pictures' space is kept before they load", () => {
   const block = themeHead.match(/<style id="responsive-fixes">([\s\S]*?)<\/style>/);

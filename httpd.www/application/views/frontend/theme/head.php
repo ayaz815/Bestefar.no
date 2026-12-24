@@ -354,3 +354,8 @@ body { overflow-y: scroll; }
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
   <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
 <!--<script src="https://kit.fontawesome.com/dc9dc0fbbf.js" crossorigin="anonymous"></script>-->
+<?php // Christmas look 24-28 Dec 2026 (snow in the header); switches itself off, see helpers/christmas_helper.php
+$this->load->helper('christmas');
+if (bf_christmas_on()) { ?>
+<link rel="stylesheet" id="bf-christmas-css" href="<?php echo base_url(); ?>assets/frontend/css/christmas.css?v=20261224" media="all" />
+<?php } ?>

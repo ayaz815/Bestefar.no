@@ -71,7 +71,8 @@ test("migration only adds the column, nullable so existing customers are untouch
 
 test("the header on every device uses the client's new logo, and the files exist", () => {
   for (const view of ["views/frontend/home.php", "views/frontend/theme/navigation.php"]) {
-    const html = read(view);
+    // The header as it is outside the Christmas days (24-28 Dec 2026, helpers/christmas_helper.php).
+    const html = read(view).replace(/<\?php echo \$bf_logo; \?>/g, "logo_3000").replace(/<\?php echo \$bf_key; \?>/g, "key_3-1");
     assert.doesNotMatch(html, /Logo-1/, view);
     assert.strictEqual((html.match(/width="982" height="333" (style="[^"]*" )?src="[^"]*logo_3000-982x333\.png"/g) || []).length, 2, view);
   }
