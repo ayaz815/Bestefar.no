@@ -66,9 +66,11 @@ def needs_work(info, fast):
 
 
 def encode(src, dst, info):
-    vf = [f"scale=-2:'min({MAX_H},ih)'"]
+    # out_range=tv + format: plain yuv420p even when the source is full-range (yuvj420p)
+    vf = [f"scale=-2:'min({MAX_H},ih)':out_range=tv"]
     if info["fps"] > MAX_FPS + 0.5:
         vf.append(f"fps={MAX_FPS}")
+    vf.append("format=yuv420p")
     cmd = ["ffmpeg", "-v", "error", "-y", "-i", src, "-map", "0:v:0", "-map", "0:a:0?",
            "-vf", ",".join(vf), "-c:v", "libx264", "-preset", "slow", "-crf", "22",
            "-maxrate", "4500k", "-bufsize", "9000k", "-profile:v", "high", "-level:v", "4.1",
