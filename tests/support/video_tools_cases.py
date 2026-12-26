@@ -24,6 +24,7 @@ import urllib.parse
 from contextlib import redirect_stdout
 from unittest import mock
 
+sys.dont_write_bytecode = True  # no __pycache__ in tools/
 TOOLS = os.path.join(os.environ.get("TOOLS_ROOT") or os.path.join(os.path.dirname(__file__), "..", ".."), "tools")
 
 
