@@ -269,6 +269,16 @@ User: "make all logos like christmas but not weird, for 5 days" and "do all rema
 4. [ ] Kryssord: later, when finished (his words).
 5. [x] Holiday greeting + generator look (user: "a beautiful gesture when he logs in / lands on the website", "also change the generator"), `c7fd392`: `views/christmas_greeting.php` (bestefar.no: card for every visitor once a day, Norwegian, first name when logged in; admin panel: "Welcome back, Per Olav!" note from Ayaz after login, not on the login page). Wording without "God jul"/"Merry Christmas" (user is Muslim, asked for this). Generator: hat on header + start-page logo (PDF logo unchanged), snow, same note on open (once a day) and after a login (`LOGGED_IN_EVENT`). Tests: website 13 new (443/443), generator 8 new (50/50). Chrome: PC + 390 phone, close button, no card on 2nd page, menu over the snow, admin card with admin CSS. Not verifiable: real admin login (local DB has the live password). In the Christmas package.
 
+## Client e-mails 28 Dec 2026 ("Comments, etc" 08:46, "About the pdf" 10:08, read in Gmail; "Various" 27 Dec)
+"Various" 27 Dec: asked for one more day, and a chat at 13:00 his time (11:00 PKT); the user said "Yes, of course" (28 Dec 09:40).
+"Comments, etc": he calls it a milestone (basic functions in place, remote control works, a quizmaster can perform now).
+1. [ ] Some videos still do not start promptly (his wifi is slow there). He tested ImageMusic "Livet på dypet": its videos were NOT made small (only BildeQuiz was).
+2. [ ] Q: "Will the reduction of the size go automatically after upload now?" No: it was a one-time job on the 18 BildeQuiz videos. New uploads from the generator go to S3 as they are. Needs a choice (automatic shrink somewhere, or a size warning/limit in the generator).
+3. [ ] "Skriv ut": show the print-out sheets full screen (phone and laptop) before printing, so the quizmaster can read them. ("About the pdf": he found that a double-click on the document icon opens the PDF full screen.)
+4. [ ] ImageMusic: add a text page (A4, presenter instructions, logo at the bottom), then ImageMusic as an option in the PC catalog only.
+5. [ ] Kryssord (when ready): an option in all catalogs; printed for the tables, plus a big-screen version with all the correct words. He asks if I can make building crosswords smooth soon: if yes, he postpones going public until Kryssord is in place.
+6. He has many questions before writing a user manual for quizmasters and content makers.
+
 ## Still open
 0. ~~ImageQuiz with video~~ done 25 Dec: small videos on S3, BildeQuiz on the phone/iPad lists (see "Christmas gift + WhatsApp" items 2 and 3).
 1. Module 9 scope (plain-text quiz) and Module 10 (crossword), next week.
