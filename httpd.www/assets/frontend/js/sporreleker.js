@@ -127,14 +127,13 @@ function initQuizCatalogInteractions(){
 			modal.querySelector('.qmm-musictype-wrap').style.display = musicType ? '' : 'none';
 			var quizId = row.dataset.id || '';
 
-			// Skriv ut: types with a server-generated PDF (see QUIZ_PDF_PATH)
-			// hand it to the device's own print flow (printer picker, copies);
-			// the button is hidden for the rest.
+			// Skriv ut: types with a server-generated PDF (see QUIZ_PDF_PATH) show it
+			// full screen first (openQuizPdf); the button is hidden for the rest.
 			var printBtn = modal.querySelector('.quiz-mobile-print');
 			if(printBtn){
 				printBtn.style.display = pdfPath ? '' : 'none';
 				printBtn.onclick = pdfPath ? function(){
-					printQuizPdf(row.dataset.pdfUrl || quizPdfUrl(row.dataset.category, quizId), row.dataset.name);
+					openQuizPdf(row.dataset.pdfUrl || quizPdfUrl(row.dataset.category, quizId), row.dataset.name);
 				} : null;
 			}
 
@@ -225,47 +224,102 @@ window.addEventListener('popstate', function(){
 	loadQuizCatalog(window.location.href, false);
 });
 
-// Opens the system print dialog (printer picker + copies) for a quiz PDF
-// instead of just showing it in a viewer tab. Mobile: share sheet with the
-// PDF file (has "Skriv ut"/Print -> AirPrint/Mopria printer list). Desktop:
-// hidden iframe + print(). Falls back to opening the PDF in a new tab.
-function printQuizPdf(url, name){
-	var isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+// "Skriv ut" shows the print-out first (client 28 Dec 2026: "have the print out sheets up
+// in full screen (on phone and laptop) when clicking on Skriv ut ... to be able to read them
+// before printing"). Phones and iPad: the PDF opens in the device's own full-screen PDF
+// viewer (Share -> Skriv ut there). PC: a full-screen viewer on this page, #quizPdfViewer in
+// sporreleker.php, with "Skriv ut" (the browser's print dialog) and "Lukk".
+function quizIsMobileDevice(){
+	return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
 		(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-	// Open the fallback tab synchronously so popup blockers allow it.
-	var fallback = function(){ window.open(url, '_blank'); };
-	fetch(url).then(function(r){
-		if(!r.ok) throw new Error('pdf ' + r.status);
-		return r.blob();
-	}).then(function(blob){
-		var fileName = ((name || 'quiz').replace(/[^\w\-]+/g, '_')) + '.pdf';
-		var file = new File([blob], fileName, {type: 'application/pdf'});
-		if(isMobile && navigator.canShare && navigator.canShare({files: [file]})){
-			return navigator.share({files: [file], title: name || 'Quiz'}).catch(function(e){
-				if(e && e.name !== 'AbortError') fallback();
-			});
-		}
-		var frame = document.createElement('iframe');
-		frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
-		frame.src = URL.createObjectURL(blob);
-		frame.onload = function(){
-			try{
-				frame.contentWindow.focus();
-				frame.contentWindow.print();
-			}catch(e){ fallback(); }
-			setTimeout(function(){ URL.revokeObjectURL(frame.src); frame.remove(); }, 60000);
-		};
-		document.body.appendChild(frame);
-	}).catch(fallback);
 }
 
-// Table PDF icon (desktop): same print flow; href stays as no-JS fallback.
+var quizPdfView = {token: 0, blobUrl: null};
+
+function openQuizPdf(url, name){
+	var viewer = document.getElementById('quizPdfViewer');
+	if(quizIsMobileDevice() || !viewer){
+		// Inside the click itself, so no popup blocker stops it.
+		if(!window.open(url, '_blank')){ window.location.href = url; }
+		return;
+	}
+	var token = ++quizPdfView.token;
+	viewer.querySelector('.quiz-pdf-title').textContent = name || '';
+	viewer.querySelector('.quiz-pdf-error a').href = url;
+	viewer.classList.remove('failed');
+	viewer.classList.add('open', 'loading');
+	document.documentElement.classList.add('quiz-pdf-open');
+	// Also inside the click: browsers only allow full screen right after a click.
+	if(viewer.requestFullscreen && !document.fullscreenElement){
+		var asked = viewer.requestFullscreen();
+		if(asked && asked.catch){ asked.catch(function(){}); }
+	}
+	fetch(url).then(function(r){
+		if(!r.ok){ throw new Error('pdf ' + r.status); }
+		return r.blob();
+	}).then(function(blob){
+		if(token !== quizPdfView.token){ return; } // closed, or another quiz opened meanwhile
+		quizPdfView.blobUrl = URL.createObjectURL(blob.type === 'application/pdf' ? blob : new Blob([blob], {type: 'application/pdf'}));
+		viewer.querySelector('.quiz-pdf-frame').src = quizPdfView.blobUrl + '#view=FitH';
+		viewer.classList.remove('loading');
+	}).catch(function(){
+		if(token !== quizPdfView.token){ return; }
+		viewer.classList.remove('loading');
+		viewer.classList.add('failed');
+	});
+}
+
+function closeQuizPdf(){
+	var viewer = document.getElementById('quizPdfViewer');
+	quizPdfView.token++;
+	if(viewer){
+		viewer.classList.remove('open', 'loading', 'failed');
+		viewer.querySelector('.quiz-pdf-frame').src = 'about:blank';
+		if(document.fullscreenElement === viewer && document.exitFullscreen){
+			var left = document.exitFullscreen();
+			if(left && left.catch){ left.catch(function(){}); }
+		}
+	}
+	document.documentElement.classList.remove('quiz-pdf-open');
+	if(quizPdfView.blobUrl){ URL.revokeObjectURL(quizPdfView.blobUrl); quizPdfView.blobUrl = null; }
+}
+
+function printOpenQuizPdf(){
+	var viewer = document.getElementById('quizPdfViewer');
+	if(!viewer || !quizPdfView.blobUrl){ return; }
+	try{
+		var win = viewer.querySelector('.quiz-pdf-frame').contentWindow;
+		win.focus();
+		win.print();
+	}catch(e){
+		window.open(quizPdfView.blobUrl, '_blank');
+	}
+}
+
+// Table PDF icon, the popup's "Skriv ut" and the viewer's own buttons. The icon's href
+// stays as the no-JS fallback.
 document.addEventListener('click', function(e){
-	var a = e.target.closest && e.target.closest('a.quiz-pdf');
-	if(!a) return;
-	var row = a.closest('.quiz-row');
-	if(!row || !row.dataset.id) return;
-	e.preventDefault();
-	e.stopPropagation();
-	printQuizPdf(a.href, row.dataset.name);
+	var t = e.target;
+	if(!t || !t.closest){ return; }
+	var a = t.closest('a.quiz-pdf');
+	var row = a && a.closest('.quiz-row');
+	if(row && row.dataset.id){
+		e.preventDefault();
+		e.stopPropagation();
+		openQuizPdf(a.href, row.dataset.name);
+		return;
+	}
+	if(t.closest('.quiz-pdf-close')){ closeQuizPdf(); return; }
+	if(t.closest('.quiz-pdf-print')){ printOpenQuizPdf(); }
 }, true);
+
+document.addEventListener('keydown', function(e){
+	var viewer = document.getElementById('quizPdfViewer');
+	if(e.key === 'Escape' && viewer && viewer.classList.contains('open')){ closeQuizPdf(); }
+});
+
+// Leaving full screen (Esc, or the browser's own button) closes the viewer too.
+document.addEventListener('fullscreenchange', function(){
+	var viewer = document.getElementById('quizPdfViewer');
+	if(!document.fullscreenElement && viewer && viewer.classList.contains('open')){ closeQuizPdf(); }
+});

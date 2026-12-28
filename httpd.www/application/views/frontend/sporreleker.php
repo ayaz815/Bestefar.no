@@ -169,6 +169,19 @@ $type_icons = array(
 			</div>
 		</div>
 	</div>
+
+	<!-- "Skriv ut" on a PC: the print-out full screen, to read before printing (client 28 Dec
+	     2026). Phones and iPad use their own PDF viewer instead. See openQuizPdf() in sporreleker.js. -->
+	<div class="quiz-pdf-viewer" id="quizPdfViewer" role="dialog" aria-modal="true" aria-label="Utskrift">
+		<div class="quiz-pdf-bar">
+			<span class="quiz-pdf-title"></span>
+			<button type="button" class="quiz-pdf-print">Skriv ut</button>
+			<button type="button" class="quiz-pdf-close" aria-label="Lukk">Lukk &times;</button>
+		</div>
+		<p class="quiz-pdf-wait">Henter utskriften &hellip;</p>
+		<p class="quiz-pdf-error">Kunne ikke vise utskriften. <a href="#" target="_blank" rel="noopener">Åpne den her</a></p>
+		<iframe class="quiz-pdf-frame" title="Utskrift" src="about:blank"></iframe>
+	</div>
 </div>
 
 <!-- The whole list is on the page now: show it once the Agency font is ready, so

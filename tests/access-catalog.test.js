@@ -51,12 +51,17 @@ test("REGRESSION: switch off, the catalog HTML matches main's view (ignoring ind
   // 19 Dec 2026 (client): Kryssord and BilderMusikk out of the menu (held back); phones and
   // tablets skip some categories (data-touch-hidden); the phone count has a class for the
   // paging script; the pager under the table (20 per page).
+  // 28 Dec 2026 (client): "Skriv ut" shows the print-out full screen first (#quizPdfViewer).
+  const viewer = /<div class="quiz-pdf-viewer" id="quizPdfViewer"[\s\S]*?<\/iframe>\s*<\/div>\s*/;
+  assert.match(nowWithoutReveal, viewer, "the 28 Dec viewer is there");
   const now19 = nowWithoutReveal
+    .replace(viewer, "")
     .replace(/ data-touch-hidden="1"/g, "")
     .replace('<span class="quiz-mobile-count">', "<span>")
     .replace(/<nav class="quiz-pager" id="quizPager" aria-label="Sider" hidden><\/nav>\s*/, "");
   assert.notStrictEqual(now19, nowWithoutReveal, "the 19 Dec additions are there");
-  const before19 = beforeWithoutLink.replace(/TekstQuiz/g, "Kryssord").replace(/<a href="[^"]*type=(Kryssord|BilderMusikk)" class="">\w+<\/a>\s*/g, "");
+  // 28 Dec 2026 (client): BilderMusikk back in the menu (PC only), so only Kryssord is out.
+  const before19 = beforeWithoutLink.replace(/TekstQuiz/g, "Kryssord").replace(/<a href="[^"]*type=Kryssord" class="">\w+<\/a>\s*/g, "");
   // 23 Dec 2026 (client): columns Dato, Navn, Ant spørsmål, Kategorier (was Dato, Kategorier,
   // Navn, Ant spørsmål), with class names instead of positions, and a type icon for phones.
   // Put back the old order and drop the icon; the rest must be the same.

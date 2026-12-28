@@ -16,10 +16,11 @@ class Access_model extends CI_Model {
 	);
 
 	// The quiz list (Spørreleker) and the order form offer these categories, in
-	// this order. Kryssord and BilderMusikk are held back (client 19 Dec 2026:
-	// crossword postponed; "Images and Music should be held back since video is
-	// not working properly"). Add a type here to show it again.
-	const CATALOG_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz');
+	// this order. Kryssord is held back (crossword postponed). BilderMusikk was held
+	// back 19 Dec 2026 ("since video is not working properly"); 28 Dec 2026, its
+	// videos made small and an A4 text page added: "let ImageMusic be an option (in
+	// the PC catalog only)", so it is NOT in TOUCH_TYPES. Add a type here to show it.
+	const CATALOG_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz', 'BilderMusikk');
 
 	// Phones and tablets (iPad) list only these. The page hides the other rows with
 	// a touch-screen test, see sporreleker.css / sporreleker.js. 19 Dec 2026 the

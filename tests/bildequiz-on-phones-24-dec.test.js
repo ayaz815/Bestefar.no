@@ -21,7 +21,8 @@ const touchHidden = (html, type) => ({
 test("the quiz list page gives phones and iPad all three types: AudioQuiz, VanligQuiz, BildeQuiz", () => {
   const out = php("controller_harness.php", "sporreleker", { get: {} });
   assert.deepStrictEqual(out.touch_types, ["AudioQuiz", "VanligQuiz", "BildeQuiz"]);
-  assert.deepStrictEqual(out.touch_types, out.catalog_args[0], "the phone list = the PC list");
+  // 28 Dec 2026: BilderMusikk joined the PC list only ("in the PC catalog only").
+  assert.deepStrictEqual(out.touch_types, out.catalog_args[0].filter((t) => t !== "BilderMusikk"), "the phone list = the PC list without BilderMusikk");
 });
 
 test("BildeQuiz rows and the BildeQuiz menu link are no longer hidden on touch screens", () => {
@@ -43,7 +44,7 @@ test("REGRESSION: a type that is not on the phone list yet is still hidden there
   assert.deepStrictEqual(touchHidden(html, "BildeQuiz"), { row: false, link: false });
 });
 
-test("REGRESSION: the PC list is unchanged (same three types, Kryssord and BilderMusikk still out)", () => {
+test("REGRESSION: the PC list: the same three types + BilderMusikk (28 Dec 2026), Kryssord still out", () => {
   const out = php("controller_harness.php", "sporreleker", { get: {} });
-  assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz"]);
+  assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk"]);
 });

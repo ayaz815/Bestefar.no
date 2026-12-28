@@ -107,11 +107,28 @@ test("ImageMusic: opening screen no longer hangs on stuck media, still caches th
   assert.strictEqual(JSON.parse(r.store.im_preview_json).quizName, "Show");
 });
 
-test("ImageMusic: still preloads every slide + the shared track (feature preserved)", async () => {
+// Changed 28 Dec 2026 (client: on slow wifi the videos "don't start prompt"; a whole show is
+// 100-250 MB): only the first 3 slides + the music before the opening screen, the show loads
+// each slide and the next two as it goes. Was: every slide (25 Oct 2026).
+test("ImageMusic: preloads the first 3 slides + the shared track, not the whole show", async () => {
   const r = run(read("bestefar-imagemusic/index.html"), { showId: "m1", api: () => musicShow });
   await r.flush(); await r.flush();
-  assert.strictEqual(r.preloaded.length, 6); // 5 images + shared mp3
-  assert.ok(r.preloaded.includes("https://cdn/shared.mp3"));
+  const first3 = musicShow.screens.slice(0, 3).map((s) => s.mediaFileUrl);
+  assert.deepStrictEqual(r.preloaded.sort(), [...first3, "https://cdn/shared.mp3"].sort());
+});
+
+test("ImageMusic per-slide music: only the first 3 slides' tracks up front", async () => {
+  const show = { ...musicShow, sharedMp3Url: "", screens: musicShow.screens.map((s, i) => ({ ...s, perSlideMp3Url: `https://cdn/slide${i + 1}.mp3` })) };
+  const r = run(read("bestefar-imagemusic/index.html"), { showId: "m1", api: () => show });
+  await r.flush(); await r.flush();
+  assert.deepStrictEqual(r.preloaded.filter((u) => u.endsWith(".mp3")).sort(), ["https://cdn/slide1.mp3", "https://cdn/slide2.mp3", "https://cdn/slide3.mp3"]);
+});
+
+test("ImageMusic show: loads each slide and the next two as it goes (so the shorter preload is enough)", () => {
+  const show = read("bestefar-imagemusic/data/screens/imageMusic.html");
+  assert.match(show, /const LOOKAHEAD = 2;/);
+  assert.match(show, /for \(let i = index; i <= index \+ LOOKAHEAD && i < slides\.length; i\+\+\) \{\s*ensureHydrated\(i\);/);
+  assert.match(read("bestefar-imagemusic/index.html"), /const PRELOAD_SLIDES = 3;/, "slide 0 + LOOKAHEAD");
 });
 
 // ── dynamicQuiz.html: direct open / no localStorage ─────────────────────────

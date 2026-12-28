@@ -29,15 +29,17 @@ test("catalog: the crossword rows are the 'Kryssord' category (from the crosswor
 // ?type=Kryssord links open the whole list (without crosswords) instead of an empty page.
 test("old links: ?type=TekstQuiz and ?type=Kryssord open the whole list while crosswords are held back", () => {
   const shown = ["AudioQuiz", "VanligQuiz", "BildeQuiz"];
-  for (const type of ["TekstQuiz", "Kryssord", "BilderMusikk", "nonsense"]) {
+  const shown28 = [...shown, "BilderMusikk"]; // BilderMusikk back on the list 28 Dec 2026 (PC only)
+  for (const type of ["TekstQuiz", "Kryssord", "nonsense"]) {
     const out = php("controller_harness.php", "sporreleker", { get: { type, sort: "name", dir: "asc" } });
-    assert.deepStrictEqual(out.catalog_args, [shown, "name", "asc"], type);
+    assert.deepStrictEqual(out.catalog_args, [shown28, "name", "asc"], type);
     assert.strictEqual(out.quiz_type, "", type);
   }
   // REGRESSION: the shown categories and "Alle" work as before.
   assert.deepStrictEqual(php("controller_harness.php", "sporreleker", { get: { type: "VanligQuiz" } }).catalog_args, ["VanligQuiz", "date", "desc"]);
   assert.deepStrictEqual(php("controller_harness.php", "sporreleker", { get: { type: "BildeQuiz" } }).catalog_args, ["BildeQuiz", "date", "desc"]);
-  assert.deepStrictEqual(php("controller_harness.php", "sporreleker", { get: {} }).catalog_args, [shown, "date", "desc"]);
+  assert.deepStrictEqual(php("controller_harness.php", "sporreleker", { get: {} }).catalog_args, [shown28, "date", "desc"]);
+  assert.deepStrictEqual(php("controller_harness.php", "sporreleker", { get: { type: "BilderMusikk" } }).catalog_args, ["BilderMusikk", "date", "desc"]);
 });
 
 test("catalog page: no Kryssord in the filter now; a Kryssord row (when it comes back) still gets its PDF", () => {

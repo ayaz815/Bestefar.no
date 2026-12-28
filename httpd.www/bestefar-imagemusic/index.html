@@ -254,10 +254,17 @@
         applyName(data);
 
         const screens = data.screens || [];
-        const mediaUrls = screens.map((s) => s.mediaFileUrl).filter(Boolean);
+        // Only the first slides before the opening screen (client 28 Dec 2026: on slow wifi
+        // the videos "don't start prompt"; a whole show is 100-250 MB). The show loads each
+        // slide and the next two as it goes (LOOKAHEAD in data/screens/imageMusic.html).
+        const PRELOAD_SLIDES = 3;
+        const mediaUrls = screens
+          .slice(0, PRELOAD_SLIDES)
+          .map((s) => s.mediaFileUrl)
+          .filter(Boolean);
         const audioUrls = [
           data.sharedMp3Url,
-          ...screens.map((s) => s.perSlideMp3Url),
+          ...screens.slice(0, PRELOAD_SLIDES).map((s) => s.perSlideMp3Url),
         ].filter(Boolean);
 
         const tasks = [

@@ -206,6 +206,22 @@ a.quiz-start{ cursor:pointer; }
 .quiz-mobile-print{ background:#3cb043; }
 .quiz-mobile-start{ background:#e5342a; }
 
+/* "Skriv ut" on a PC: the print-out full screen (openQuizPdf in sporreleker.js). */
+.quiz-pdf-viewer{ display:none; position:fixed; inset:0; z-index:100000; flex-direction:column; background:#3a3a3a; }
+.quiz-pdf-viewer.open{ display:flex; }
+html.quiz-pdf-open, html.quiz-pdf-open body{ overflow:hidden; }
+.quiz-pdf-bar{ flex:0 0 auto; display:flex; align-items:center; gap:12px; padding:8px 16px; background:#000; }
+.quiz-pdf-title{ flex:1; min-width:0; color:#ffc200; font-family:'agency_fbregular', sans-serif; font-size:24px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.quiz-pdf-bar button{ border:none; border-radius:8px; padding:8px 18px; font-family:'agency_fbregular', sans-serif; font-size:20px; cursor:pointer; color:#fff; }
+.quiz-pdf-print{ background:#3cb043; }
+.quiz-pdf-close{ background:#555; }
+.quiz-pdf-viewer.loading .quiz-pdf-print, .quiz-pdf-viewer.failed .quiz-pdf-print{ visibility:hidden; }
+.quiz-pdf-frame{ flex:1; width:100%; border:0; background:#3a3a3a; }
+.quiz-pdf-wait, .quiz-pdf-error{ display:none; margin:40px 16px; text-align:center; color:#fff; font-size:20px; }
+.quiz-pdf-error a{ color:#ffc200; }
+.quiz-pdf-viewer.loading .quiz-pdf-wait, .quiz-pdf-viewer.failed .quiz-pdf-error{ display:block; }
+.quiz-pdf-viewer.loading .quiz-pdf-frame, .quiz-pdf-viewer.failed .quiz-pdf-frame{ display:none; }
+
 /* Printing the popup: hide everything else on the page, show just the
    popup's own content, not its action buttons. This prints whatever
    info text exists today - real question/answer content isn't fetched by

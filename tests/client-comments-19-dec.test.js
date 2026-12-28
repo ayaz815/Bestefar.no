@@ -29,12 +29,14 @@ test("p2: the phone/tablet menu says 'Spørreleker' and opens the whole list (wa
 });
 
 // ── p5: Kategorier ──────────────────────────────────────────────────────────
-test("p5: the list shows AudioQuiz, VanligQuiz, BildeQuiz; Kryssord and BilderMusikk are out of the menu", () => {
+// Changed 28 Dec 2026 (client: "let ImageMusic be an option (in the PC catalog only)"):
+// BilderMusikk is back in the menu and the list; Kryssord stays out.
+test("p5: the list shows AudioQuiz, VanligQuiz, BildeQuiz (+ BilderMusikk since 28 Dec); Kryssord is out of the menu", () => {
   const html = php("access_harness.php", "render", { vars: { quizzes: [row("AudioQuiz", "a1")], quiz_type: "", sort: "", dir: "desc", access_message: "" } }).html;
   const menu = html.slice(html.indexOf('class="quiz-filter-menu"'), html.indexOf("</div>", html.indexOf('class="quiz-filter-menu"')));
-  assert.deepStrictEqual([...menu.matchAll(/>(\w+)<\/a>/g)].map((m) => m[1]), ["Alle", "AudioQuiz", "VanligQuiz", "BildeQuiz"]);
+  assert.deepStrictEqual([...menu.matchAll(/>(\w+)<\/a>/g)].map((m) => m[1]), ["Alle", "AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk"]);
   const out = php("controller_harness.php", "sporreleker", { get: {} });
-  assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz"], "Kryssord/BilderMusikk not even fetched");
+  assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk"], "Kryssord not even fetched");
 });
 
 // Changed 24 Dec 2026 (client: once the videos are fixed, "we can put ImageQuiz into phone
@@ -43,7 +45,9 @@ test("p5: the list shows AudioQuiz, VanligQuiz, BildeQuiz; Kryssord and BilderMu
 test("p5: phones and iPad list AudioQuiz, VanligQuiz and BildeQuiz (BildeQuiz added 24 Dec)", () => {
   const rows = [row("AudioQuiz", "a1"), row("VanligQuiz", "p1"), row("BildeQuiz", "i1")];
   const html = php("access_harness.php", "render", { vars: { quizzes: rows, quiz_type: "", sort: "", dir: "desc", access_message: "" } }).html;
-  assert.doesNotMatch(html, /data-touch-hidden/);
+  // Since 28 Dec 2026 only the BilderMusikk menu link is hidden there (PC only).
+  assert.deepStrictEqual([...html.matchAll(/type=(\w+)" class="[^"]*" data-touch-hidden="1"/g)].map((m) => m[1]), ["BilderMusikk"]);
+  assert.doesNotMatch(html, /<tr class="quiz-row"[^>]*data-touch-hidden/);
   assert.match(html, /type=BildeQuiz" class="">BildeQuiz<\/a>/);
   assert.match(html, /type=AudioQuiz" class="">AudioQuiz<\/a>/);
   // CSS and JS use the same touch-screen test.
