@@ -7,7 +7,8 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 class Access_model extends CI_Model {
 
 	// Catalog category -> quiz type used by the rule and the backend.
-	// Kryssord (crosswords) is left out on purpose: postponed by the client.
+	// Kryssord (crosswords) is left out on purpose: no access rule for crosswords
+	// (postponed by the client); its rows open for everyone.
 	const QUIZ_TYPES = array(
 		'AudioQuiz'    => 'audio',
 		'VanligQuiz'   => 'plain',
@@ -16,18 +17,21 @@ class Access_model extends CI_Model {
 	);
 
 	// The quiz list (Spørreleker) and the order form offer these categories, in
-	// this order. Kryssord is held back (crossword postponed). BilderMusikk was held
-	// back 19 Dec 2026 ("since video is not working properly"); 28 Dec 2026, its
-	// videos made small and an A4 text page added: "let ImageMusic be an option (in
-	// the PC catalog only)", so it is NOT in TOUCH_TYPES. Add a type here to show it.
-	const CATALOG_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz', 'BilderMusikk');
+	// this order. BilderMusikk was held back 19 Dec 2026 ("since video is not working
+	// properly"); 28 Dec 2026, its videos made small and an A4 text page added: "let
+	// ImageMusic be an option (in the PC catalog only)", so it is NOT in TOUCH_TYPES.
+	// Kryssord was held back until its own player was built (30 Dec 2026); client 28 Dec:
+	// "an option in all catalogs". The order form leaves it out (not in QUIZ_TYPES: open
+	// to everyone, client 12 Dec "open for subscribers ... a great promotion tool").
+	// Add a type here to show it.
+	const CATALOG_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz', 'BilderMusikk', 'Kryssord');
 
 	// Phones and tablets (iPad) list only these. The page hides the other rows with
 	// a touch-screen test, see sporreleker.css / sporreleker.js. 19 Dec 2026 the
 	// client kept BildeQuiz to PC (its videos were too big for phones); 24 Dec 2026,
 	// videos made small: "we can put ImageQuiz into phone and iPads lists as well".
-	// Kryssord comes later, when it is finished.
-	const TOUCH_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz');
+	// Kryssord too since 30 Dec 2026 (its player has a keyboard for phones and iPads).
+	const TOUCH_TYPES = array('AudioQuiz', 'VanligQuiz', 'BildeQuiz', 'Kryssord');
 
 	const PLAYER_URLS = array(
 		'audio'      => 'https://bestefar.no/bestefar-audio/index.html?screen=1&show=%s&autostart=1',

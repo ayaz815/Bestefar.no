@@ -31,12 +31,13 @@ test("p2: the phone/tablet menu says 'Spørreleker' and opens the whole list (wa
 // ── p5: Kategorier ──────────────────────────────────────────────────────────
 // Changed 28 Dec 2026 (client: "let ImageMusic be an option (in the PC catalog only)"):
 // BilderMusikk is back in the menu and the list; Kryssord stays out.
-test("p5: the list shows AudioQuiz, VanligQuiz, BildeQuiz (+ BilderMusikk since 28 Dec); Kryssord is out of the menu", () => {
+// Changed 30 Dec 2026: Kryssord back too (its own player; client 28 Dec "an option in all catalogs").
+test("p5: the list shows AudioQuiz, VanligQuiz, BildeQuiz (+ BilderMusikk since 28 Dec, + Kryssord since 30 Dec)", () => {
   const html = php("access_harness.php", "render", { vars: { quizzes: [row("AudioQuiz", "a1")], quiz_type: "", sort: "", dir: "desc", access_message: "" } }).html;
   const menu = html.slice(html.indexOf('class="quiz-filter-menu"'), html.indexOf("</div>", html.indexOf('class="quiz-filter-menu"')));
-  assert.deepStrictEqual([...menu.matchAll(/>(\w+)<\/a>/g)].map((m) => m[1]), ["Alle", "AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk"]);
+  assert.deepStrictEqual([...menu.matchAll(/>(\w+)<\/a>/g)].map((m) => m[1]), ["Alle", "AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk", "Kryssord"]);
   const out = php("controller_harness.php", "sporreleker", { get: {} });
-  assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk"], "Kryssord not even fetched");
+  assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk", "Kryssord"]);
 });
 
 // Changed 24 Dec 2026 (client: once the videos are fixed, "we can put ImageQuiz into phone

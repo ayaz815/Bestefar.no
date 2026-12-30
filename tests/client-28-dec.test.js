@@ -219,7 +219,7 @@ const row = (quiz_type, external_id) => ({ quiz_type, external_id, name: quiz_ty
 
 test("BilderMusikk is on the PC list: fetched, in the Kategorier menu, its rows shown with Start + PDF", () => {
   const out = php("controller_harness.php", "sporreleker", { get: {} });
-  assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk"]);
+  assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk", "Kryssord"], "Kryssord added 30 Dec");
   assert.deepStrictEqual(php("controller_harness.php", "sporreleker", { get: { type: "BilderMusikk" } }).catalog_args, ["BilderMusikk", "date", "desc"], "its own filter works");
   const html = php("access_harness.php", "render", { vars: { quizzes: [row("BilderMusikk", "m1")], quiz_type: "", sort: "", dir: "desc", access_message: "" } }).html;
   assert.match(html, /type=BilderMusikk" class="[^"]*"[^>]*>BilderMusikk<\/a>/);
@@ -230,15 +230,17 @@ test("BilderMusikk is on the PC list: fetched, in the Kategorier menu, its rows 
 
 test("...but not on phones and iPad: its rows and menu link are marked for touch screens", () => {
   const out = php("controller_harness.php", "sporreleker", { get: {} });
-  assert.deepStrictEqual(out.touch_types, ["AudioQuiz", "VanligQuiz", "BildeQuiz"]);
+  assert.deepStrictEqual(out.touch_types, ["AudioQuiz", "VanligQuiz", "BildeQuiz", "Kryssord"], "Kryssord added 30 Dec");
   const html = php("access_harness.php", "render", { vars: { quizzes: [row("BilderMusikk", "m1"), row("BildeQuiz", "i1"), row("AudioQuiz", "a1")], quiz_type: "", sort: "", dir: "desc", access_message: "" } }).html;
   assert.match(html, /<tr class="quiz-row"[^>]*data-category="BilderMusikk"[^>]*data-touch-hidden="1"/);
   assert.match(html, /type=BilderMusikk" class="[^"]*" data-touch-hidden="1">/);
   assert.doesNotMatch(html, /data-category="(BildeQuiz|AudioQuiz)"[^>]*data-touch-hidden/);
 });
 
-test("REGRESSION: Kryssord is still held back (not fetched, old ?type=Kryssord = the whole list)", () => {
+// Changed 30 Dec 2026: Kryssord has its own player now and is on every list (client 28 Dec:
+// "an option in all catalogs"), see tests/kryssord-catalog.test.js.
+test("Kryssord (held back here on 28 Dec) is on the list since 30 Dec: ?type=Kryssord = the crosswords", () => {
   const out = php("controller_harness.php", "sporreleker", { get: { type: "Kryssord" } });
-  assert.ok(!out.catalog_args[0].includes("Kryssord"));
-  assert.strictEqual(out.quiz_type, "");
+  assert.deepStrictEqual(out.catalog_args[0], "Kryssord");
+  assert.strictEqual(out.quiz_type, "Kryssord");
 });

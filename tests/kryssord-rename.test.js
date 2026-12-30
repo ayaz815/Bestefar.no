@@ -24,17 +24,20 @@ test("catalog: the crossword rows are the 'Kryssord' category (from the crosswor
   assert.ok(!/'TekstQuiz'/.test(src), "no TekstQuiz key left");
 });
 
-// 19 Dec 2026: the client holds the crossword back ("postpone the Crossword until it works
-// properly"), so the Kryssord list is out of the menu for now. Old ?type=TekstQuiz and
-// ?type=Kryssord links open the whole list (without crosswords) instead of an empty page.
-test("old links: ?type=TekstQuiz and ?type=Kryssord open the whole list while crosswords are held back", () => {
+// 19 Dec 2026: the client held the crossword back ("postpone the Crossword until it works
+// properly"); old ?type=TekstQuiz / ?type=Kryssord links then opened the whole list.
+// 30 Dec 2026: Kryssord is back (own player), so both open the crossword list again.
+test("old links: ?type=TekstQuiz and ?type=Kryssord open the crossword list; an unknown type the whole list", () => {
   const shown = ["AudioQuiz", "VanligQuiz", "BildeQuiz"];
-  const shown28 = [...shown, "BilderMusikk"]; // BilderMusikk back on the list 28 Dec 2026 (PC only)
-  for (const type of ["TekstQuiz", "Kryssord", "nonsense"]) {
+  const shown28 = [...shown, "BilderMusikk", "Kryssord"]; // BilderMusikk back 28 Dec 2026 (PC only), Kryssord 30 Dec
+  for (const type of ["TekstQuiz", "Kryssord"]) {
     const out = php("controller_harness.php", "sporreleker", { get: { type, sort: "name", dir: "asc" } });
-    assert.deepStrictEqual(out.catalog_args, [shown28, "name", "asc"], type);
-    assert.strictEqual(out.quiz_type, "", type);
+    assert.deepStrictEqual(out.catalog_args, ["Kryssord", "name", "asc"], type);
+    assert.strictEqual(out.quiz_type, "Kryssord", type);
   }
+  const unknown = php("controller_harness.php", "sporreleker", { get: { type: "nonsense", sort: "name", dir: "asc" } });
+  assert.deepStrictEqual(unknown.catalog_args, [shown28, "name", "asc"]);
+  assert.strictEqual(unknown.quiz_type, "");
   // REGRESSION: the shown categories and "Alle" work as before.
   assert.deepStrictEqual(php("controller_harness.php", "sporreleker", { get: { type: "VanligQuiz" } }).catalog_args, ["VanligQuiz", "date", "desc"]);
   assert.deepStrictEqual(php("controller_harness.php", "sporreleker", { get: { type: "BildeQuiz" } }).catalog_args, ["BildeQuiz", "date", "desc"]);
@@ -42,11 +45,12 @@ test("old links: ?type=TekstQuiz and ?type=Kryssord open the whole list while cr
   assert.deepStrictEqual(php("controller_harness.php", "sporreleker", { get: { type: "BilderMusikk" } }).catalog_args, ["BilderMusikk", "date", "desc"]);
 });
 
-test("catalog page: no Kryssord in the filter now; a Kryssord row (when it comes back) still gets its PDF", () => {
+test("catalog page: Kryssord in the filter (30 Dec), a Kryssord row gets its PDF and Start", () => {
   const rows = [{ quiz_type: "Kryssord", external_id: "c1", name: "Juleord", question_count: 14, date: "2026-12-01", info: "" }];
   const html = php("access_harness.php", "render", { vars: { quizzes: rows, quiz_type: "", sort: "", dir: "desc", access_message: "" } }).html;
-  assert.doesNotMatch(html, /type=Kryssord/);
+  assert.match(html, /type=Kryssord" class="">Kryssord<\/a>/);
   assert.match(html, /https:\/\/api\.bestefar\.no\/api\/crossword\/pdf\/c1/);
+  assert.match(html, /href="https:\/\/bestefar\.no\/bestefar-crossword\/index\.html\?id=c1"/);
   assert.match(html, /data-category="Kryssord"/, "the phone popup would show 'Kryssord'");
   const shownAgain = php("access_harness.php", "render", { vars: { quizzes: rows, quiz_type: "Kryssord", sort: "", dir: "desc", access_message: "", catalog_types: ["AudioQuiz", "Kryssord"], touch_types: ["AudioQuiz"] } }).html;
   assert.match(shownAgain, /Kategorier : Kryssord/);

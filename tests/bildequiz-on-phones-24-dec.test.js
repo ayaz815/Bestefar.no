@@ -18,9 +18,10 @@ const touchHidden = (html, type) => ({
   link: new RegExp(`type=${type}" class="[^"]*" data-touch-hidden="1">`).test(html),
 });
 
-test("the quiz list page gives phones and iPad all three types: AudioQuiz, VanligQuiz, BildeQuiz", () => {
+// 30 Dec 2026: Kryssord joined both lists (client 28 Dec: "an option in all catalogs").
+test("the quiz list page gives phones and iPad AudioQuiz, VanligQuiz, BildeQuiz (+ Kryssord since 30 Dec)", () => {
   const out = php("controller_harness.php", "sporreleker", { get: {} });
-  assert.deepStrictEqual(out.touch_types, ["AudioQuiz", "VanligQuiz", "BildeQuiz"]);
+  assert.deepStrictEqual(out.touch_types, ["AudioQuiz", "VanligQuiz", "BildeQuiz", "Kryssord"]);
   // 28 Dec 2026: BilderMusikk joined the PC list only ("in the PC catalog only").
   assert.deepStrictEqual(out.touch_types, out.catalog_args[0].filter((t) => t !== "BilderMusikk"), "the phone list = the PC list without BilderMusikk");
 });
@@ -38,13 +39,14 @@ test("REGRESSION: AudioQuiz and VanligQuiz stay on phones", () => {
   assert.deepStrictEqual(touchHidden(html, "VanligQuiz"), { row: false, link: false });
 });
 
-test("REGRESSION: a type that is not on the phone list yet is still hidden there (Kryssord, later)", () => {
-  const html = render({ quizzes: [row("Kryssord", "k1"), row("BildeQuiz", "i1")], catalog_types: ["AudioQuiz", "VanligQuiz", "BildeQuiz", "Kryssord"] });
-  assert.deepStrictEqual(touchHidden(html, "Kryssord"), { row: true, link: true });
+test("REGRESSION: a type that is not on the phone list is still hidden there (BilderMusikk, PC only); Kryssord is shown", () => {
+  const html = render({ quizzes: [row("BilderMusikk", "m1"), row("Kryssord", "k1"), row("BildeQuiz", "i1")] });
+  assert.deepStrictEqual(touchHidden(html, "BilderMusikk"), { row: true, link: true });
+  assert.deepStrictEqual(touchHidden(html, "Kryssord"), { row: false, link: false });
   assert.deepStrictEqual(touchHidden(html, "BildeQuiz"), { row: false, link: false });
 });
 
-test("REGRESSION: the PC list: the same three types + BilderMusikk (28 Dec 2026), Kryssord still out", () => {
+test("REGRESSION: the PC list: the same three types + BilderMusikk (28 Dec 2026) + Kryssord (30 Dec 2026)", () => {
   const out = php("controller_harness.php", "sporreleker", { get: {} });
-  assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk"]);
+  assert.deepStrictEqual(out.catalog_args[0], ["AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk", "Kryssord"]);
 });
