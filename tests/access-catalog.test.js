@@ -54,7 +54,11 @@ test("REGRESSION: switch off, the catalog HTML matches main's view (ignoring ind
   // 28 Dec 2026 (client): "Skriv ut" shows the print-out full screen first (#quizPdfViewer).
   const viewer = /<div class="quiz-pdf-viewer" id="quizPdfViewer"[\s\S]*?<\/iframe>\s*<\/div>\s*/;
   assert.match(nowWithoutReveal, viewer, "the 28 Dec viewer is there");
+  // 30 Dec 2026: Kryssord has its own player, so its row's Start opens it (was "Kommer snart").
+  const kryssStart = /<a class="quiz-start" href="https:\/\/bestefar\.no\/bestefar-crossword\/index\.html\?id=c1" target="_blank"" rel="noopener" title="Start quiz">(\s*<img[^>]*>\s*)<\/a>/;
+  assert.match(nowWithoutReveal, kryssStart, "the Kryssord row starts the new player");
   const now19 = nowWithoutReveal
+    .replace(kryssStart, '<span class="quiz-start" title="Kommer snart">$1</span>')
     .replace(viewer, "")
     .replace(/ data-touch-hidden="1"/g, "")
     .replace('<span class="quiz-mobile-count">', "<span>")

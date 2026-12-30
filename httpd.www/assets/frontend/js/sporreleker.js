@@ -104,7 +104,8 @@ function initQuizCatalogInteractions(){
 				AudioQuiz: 'https://bestefar.no/bestefar-audio/index.html?screen=1&show={id}&autostart=1',
 				VanligQuiz: 'https://bestefar.no/bestefar-plain/index.html?show={id}',
 				BildeQuiz: 'https://bestefar.no/bestefar-image/index.html?show={id}',
-				BilderMusikk: 'https://bestefar.no/bestefar-imagemusic/index.html?show={id}'
+				BilderMusikk: 'https://bestefar.no/bestefar-imagemusic/index.html?show={id}',
+				Kryssord: 'https://bestefar.no/bestefar-crossword/index.html?id={id}'
 			};
 			// With access control on, the row says where Start goes (data-start-url)
 			// or that it is locked (data-locked + data-lock-message).

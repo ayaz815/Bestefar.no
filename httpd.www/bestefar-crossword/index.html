@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Kryssord - Bestefar.no</title>
+    <!-- Kryssord player (client 28 Dec 2026: "an option in all catalogs; printed for the tables,
+         plus a big-screen version with all the correct words"). Logic: data/crossword.js.
+           play       tap a square (again = other direction) or a clue; type; the current clue is
+                      shown above the grid; Sjekk (word / all: right letters green and locked,
+                      wrong ones red), Hjelp (show a letter / the word / all, start again).
+                      Phones and iPads get their own keyboard with Æ Ø Å (the phone's own keyboard
+                      would cover the grid); a PC uses the real keyboard: arrows, Tab = next
+                      clue, Space = other direction, Backspace.
+           big screen "Storskjerm": the empty grid with the clues for the room; "Neste svar"
+                      (or arrow right / space / PageDown, as on a presentation clicker) shows the
+                      answers one word at a time; "Vis alle svar" shows the whole answer key.
+           print      "Skriv ut" opens the print-out (players' page + answer key).
+         Progress is kept in this browser for this crossword (a new layout starts empty).
+         No timer on purpose (for the elderly players). -->
+    <style>
+      @font-face { font-family: "AgencyR"; src: url("./data/fonts/AGENCYR.TTF") format("truetype"); font-display: swap; }
+      @font-face { font-family: "AgencyB"; src: url("./data/fonts/AGENCYB.TTF") format("truetype"); font-display: swap; }
+      :root { --yellow: #ffc000; --word: #fff0b8; --cell: 36px; }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; height: 100%; background: #000; }
+      body { font-family: Arial, Helvetica, sans-serif; color: #fff; -webkit-text-size-adjust: 100%; }
+      button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+      .cw-app { display: flex; flex-direction: column; height: 100vh; height: 100svh; overflow: hidden; }
+
+      /* top bar: yellow like the other Bestefar players */
+      .cw-top { flex-shrink: 0; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: calc(4px + env(safe-area-inset-top, 0px)) 8px 4px; background: var(--yellow); color: #000; }
+      .cw-top h1 { flex: 1; margin: 0; text-align: center; font: 30px/1 "AgencyB", "Arial Narrow", Arial, sans-serif; }
+      .cw-icon { width: 44px; height: 44px; border: 0; border-radius: 8px; background: transparent; font-size: 28px; line-height: 1; color: #000; }
+      .cw-icon:hover { background: rgba(0, 0, 0, 0.08); }
+      .cw-name { flex-shrink: 0; margin: 6px 12px 0; text-align: center; font: 26px/1.1 "AgencyB", "Arial Narrow", Arial, sans-serif; color: #fff; }
+      .cw-message { margin: 40px 16px; text-align: center; font-size: 20px; }
+      .cw-app.ready .cw-message { display: none; }
+      .cw-app:not(.ready) .cw-play { display: none; }
+
+      .cw-play { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+      .cw-left { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+
+      /* the current clue, right above the grid */
+      .cw-cluebar { flex-shrink: 0; display: flex; align-items: center; gap: 10px; min-height: 58px; margin: 8px 8px 0; padding: 6px 12px; border-radius: 10px; background: #1f1f1f; }
+      #cw-clue-text { flex: 1; font-size: 20px; line-height: 1.25; }
+      .cw-dir { flex-shrink: 0; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: var(--yellow); color: #000; font: 20px "AgencyB", "Arial Narrow", Arial, sans-serif; }
+
+      .cw-board { flex: 1; min-height: 0; overflow: auto; display: flex; padding: 8px; -webkit-overflow-scrolling: touch; }
+      .cw-grid { display: grid; margin: auto; padding: 1px 0 0 1px; }
+      .cw-cell { position: relative; width: var(--cell); height: var(--cell); margin: -1px 0 0 -1px; border: 2px solid #000; background: #fff; color: #000; user-select: none; -webkit-user-select: none; cursor: pointer; }
+      .cw-gap { border-color: transparent; background: transparent; cursor: default; }
+      .cw-num { position: absolute; top: 1px; left: 2px; font-size: calc(var(--cell) * 0.27); font-weight: bold; line-height: 1; pointer-events: none; }
+      .cw-ch { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: calc(var(--cell) * 0.1); font-size: calc(var(--cell) * 0.58); font-weight: bold; pointer-events: none; }
+      .cw-word { background: var(--word); }
+      .cw-cur { background: var(--yellow); box-shadow: inset 0 0 0 3px #000; z-index: 1; }
+      /* Sjekk / Vis: colour AND a sign, so it also works for colour-blind players */
+      .cw-wrong .cw-ch { color: #c40000; }
+      .cw-wrong::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent 46%, rgba(196, 0, 0, 0.7) 47%, rgba(196, 0, 0, 0.7) 53%, transparent 54%); pointer-events: none; }
+      .cw-ok .cw-ch { color: #08752c; }
+      .cw-ok::after { content: "✓"; position: absolute; right: 2px; bottom: 0; font-size: calc(var(--cell) * 0.26); color: #08752c; font-weight: bold; pointer-events: none; }
+      .cw-revealed .cw-ch { color: #1d48c9; }
+      .cw-revealed::after { content: ""; position: absolute; top: 0; right: 0; border-style: solid; border-width: 0 calc(var(--cell) * 0.24) calc(var(--cell) * 0.24) 0; border-color: transparent #1d48c9 transparent transparent; pointer-events: none; }
+      .cw-shown .cw-ch { color: #000; }
+
+      .cw-say { flex-shrink: 0; min-height: 26px; margin: 2px 12px; font-size: 18px; text-align: center; color: var(--yellow); }
+
+      .cw-tools, .cw-bigtools { position: relative; flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; padding: 4px 8px 8px; }
+      .cw-btn { min-height: 48px; padding: 0 16px; border: 0; border-radius: 10px; background: var(--yellow); color: #000; font: 22px "AgencyB", "Arial Narrow", Arial, sans-serif; }
+      .cw-btn.light { background: #fff; }
+      .cw-btn:hover { filter: brightness(0.93); }
+      .cw-progress { font-size: 16px; color: #bbb; }
+      .cw-menu { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; flex-direction: column; gap: 8px; min-width: 260px; padding: 12px; border-radius: 12px; background: #fff; color: #000; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
+      .cw-menu .cw-btn { width: 100%; }
+      .cw-ask { padding: 8px; border-radius: 8px; background: #fde2e2; text-align: center; font-size: 18px; }
+      .cw-ask .cw-btn { width: auto; margin: 6px 4px 0; }
+
+      /* own keyboard on phones and iPads */
+      .cw-keys { display: none; flex-shrink: 0; padding: 4px 4px calc(6px + env(safe-area-inset-bottom, 0px)); background: #1a1a1a; }
+      .touch .cw-keys { display: block; }
+      .cw-keyrow { display: flex; justify-content: center; gap: 4px; margin-top: 5px; }
+      .cw-key { flex: 1; max-width: 60px; height: 50px; padding: 0; border: 0; border-radius: 7px; background: #e8e8e8; color: #000; font-size: 22px; font-weight: bold; }
+      .cw-key:active { background: var(--yellow); }
+      .cw-key.wide { flex: 1.6; max-width: 96px; background: #b9b9b9; font-size: 20px; }
+
+      /* clue lists: a column on a PC, a sheet on phones/iPads */
+      .cw-clues { overflow: auto; padding: 8px 12px 24px; background: #111; }
+      .cw-clues h2 { margin: 12px 0 6px; font: 26px "AgencyB", "Arial Narrow", Arial, sans-serif; color: var(--yellow); border-bottom: 1px solid #444; }
+      .cw-clues ol { margin: 0; padding: 0; list-style: none; }
+      .cw-clue { display: flex; gap: 10px; width: 100%; min-height: 44px; padding: 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; font-size: 19px; line-height: 1.3; }
+      .cw-clue b { flex-shrink: 0; min-width: 28px; text-align: right; }
+      .cw-clue.cw-on { background: var(--yellow); color: #000; }
+      .cw-clue.cw-done:not(.cw-on) { color: #9a9a9a; }
+      .cw-noclue { font-style: italic; color: #9a9a9a; }
+      .cw-clues-close { display: none; }
+      .touch .cw-clues { position: fixed; inset: 0; z-index: 40; padding-top: calc(12px + env(safe-area-inset-top, 0px)); }
+      .touch .cw-clues-close { display: block; width: 100%; margin-bottom: 8px; }
+      .cw-touchonly { display: none; }
+      .touch .cw-touchonly { display: inline-block; }
+
+      .cw-solved { position: fixed; top: calc(60px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: #0b7a33; color: #fff; font: 24px "AgencyB", "Arial Narrow", Arial, sans-serif; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5); }
+      .cw-solved .cw-btn { min-height: 40px; background: #fff; }
+
+      .cw-bigonly { display: none; }
+      .cw-bigtools { display: none; }
+
+      @media (min-width: 900px) {
+        .cw-app:not(.touch) .cw-play { flex-direction: row; }
+        .cw-app:not(.touch) .cw-clues { width: 380px; flex-shrink: 0; border-left: 1px solid #333; }
+      }
+
+      /* big screen (projector / TV): grid + clues, big text, answers word by word */
+      .big .cw-play { flex-direction: row; }
+      .big .cw-tools, .big .cw-keys, .big .cw-cluebar .cw-dir, .big .cw-clues-close, .big #cw-full { display: none !important; }
+      .big .cw-bigtools, .big .cw-bigonly { display: flex; }
+      .big .cw-clues { position: static; width: 34%; flex-shrink: 0; border-left: 1px solid #333; }
+      .big .cw-clue { font-size: clamp(18px, 1.7vw, 40px); min-height: 0; padding: 4px 8px; }
+      .big .cw-clues h2 { font-size: clamp(24px, 2.4vw, 52px); }
+      .big #cw-clue-text { font-size: clamp(20px, 2.2vw, 48px); }
+      .big .cw-name { font-size: clamp(26px, 2.6vw, 56px); }
+      .big .cw-closebig { margin-left: auto; }
+      .big .cw-top h1 { flex: 0 1 auto; }
+    </style>
+  </head>
+  <body>
+    <div class="cw-app" id="cw-app">
+      <header class="cw-top">
+        <button type="button" class="cw-icon" id="cw-back" data-act="back" aria-label="Til listen" title="Til listen">&#8593;</button>
+        <h1>Kryssord</h1>
+        <button type="button" class="cw-icon" id="cw-full" data-act="full" aria-label="Fullskjerm" title="Fullskjerm">&#x26F6;</button>
+        <button type="button" class="cw-btn light cw-bigonly cw-closebig" data-act="big-close">Lukk storskjerm &#x2715;</button>
+      </header>
+      <div class="cw-name" id="cw-name"></div>
+      <p class="cw-message" id="cw-message">Henter kryssordet &hellip;</p>
+
+      <div class="cw-play">
+        <div class="cw-left">
+          <div class="cw-cluebar">
+            <span id="cw-clue-text"></span>
+            <button type="button" class="cw-dir" id="cw-dir" data-act="dir" title="Bytt mellom vannrett og loddrett"></button>
+          </div>
+          <div class="cw-board" id="cw-board"><div class="cw-grid" id="cw-grid" role="grid" aria-label="Kryssord"></div></div>
+          <p class="cw-say" id="cw-say" aria-live="polite"></p>
+
+          <div class="cw-tools">
+            <button type="button" class="cw-btn" data-menu="cw-menu-check">Sjekk &#9662;</button>
+            <button type="button" class="cw-btn" data-menu="cw-menu-help">Hjelp &#9662;</button>
+            <button type="button" class="cw-btn light cw-touchonly" data-act="clues">Ledetråder</button>
+            <button type="button" class="cw-btn light" id="cw-zoom" data-act="zoom" hidden>Større</button>
+            <button type="button" class="cw-btn light" data-act="big">Storskjerm</button>
+            <button type="button" class="cw-btn light" id="cw-print" data-act="print">Skriv ut</button>
+            <span class="cw-progress" id="cw-progress"></span>
+            <div class="cw-menu" id="cw-menu-check" hidden>
+              <button type="button" class="cw-btn" data-act="check-word">Sjekk ordet</button>
+              <button type="button" class="cw-btn" data-act="check-all">Sjekk hele kryssordet</button>
+            </div>
+            <div class="cw-menu" id="cw-menu-help" hidden>
+              <button type="button" class="cw-btn" data-act="show-letter">Vis en bokstav</button>
+              <button type="button" class="cw-btn" data-act="show-word">Vis ordet</button>
+              <button type="button" class="cw-btn" data-act="show-all">Vis alle svar</button>
+              <button type="button" class="cw-btn light" data-act="reset-ask">Start på nytt</button>
+              <div class="cw-ask" id="cw-reset-ask" hidden>
+                Tømme alle rutene?<br />
+                <button type="button" class="cw-btn" data-act="reset-yes">Ja</button>
+                <button type="button" class="cw-btn light" data-act="reset-no">Nei</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="cw-bigtools">
+            <button type="button" class="cw-btn light" data-act="prev-answer">&#9664; Forrige</button>
+            <button type="button" class="cw-btn" data-act="next-answer">Neste svar &#9654;</button>
+            <button type="button" class="cw-btn" data-act="all-answers">Vis alle svar</button>
+            <button type="button" class="cw-btn light" data-act="hide-answers">Skjul svar</button>
+            <span class="cw-progress" id="cw-shown"></span>
+          </div>
+
+          <div class="cw-keys" id="cw-keys" aria-label="Tastatur">
+            <div class="cw-keyrow"><button type="button" class="cw-key" data-key="Q">Q</button><button type="button" class="cw-key" data-key="W">W</button><button type="button" class="cw-key" data-key="E">E</button><button type="button" class="cw-key" data-key="R">R</button><button type="button" class="cw-key" data-key="T">T</button><button type="button" class="cw-key" data-key="Y">Y</button><button type="button" class="cw-key" data-key="U">U</button><button type="button" class="cw-key" data-key="I">I</button><button type="button" class="cw-key" data-key="O">O</button><button type="button" class="cw-key" data-key="P">P</button><button type="button" class="cw-key" data-key="Å">Å</button></div>
+            <div class="cw-keyrow"><button type="button" class="cw-key" data-key="A">A</button><button type="button" class="cw-key" data-key="S">S</button><button type="button" class="cw-key" data-key="D">D</button><button type="button" class="cw-key" data-key="F">F</button><button type="button" class="cw-key" data-key="G">G</button><button type="button" class="cw-key" data-key="H">H</button><button type="button" class="cw-key" data-key="J">J</button><button type="button" class="cw-key" data-key="K">K</button><button type="button" class="cw-key" data-key="L">L</button><button type="button" class="cw-key" data-key="Ø">Ø</button><button type="button" class="cw-key" data-key="Æ">Æ</button></div>
+            <div class="cw-keyrow"><button type="button" class="cw-key wide" data-act="dir" aria-label="Bytt retning">&#8644;</button><button type="button" class="cw-key" data-key="Z">Z</button><button type="button" class="cw-key" data-key="X">X</button><button type="button" class="cw-key" data-key="C">C</button><button type="button" class="cw-key" data-key="V">V</button><button type="button" class="cw-key" data-key="B">B</button><button type="button" class="cw-key" data-key="N">N</button><button type="button" class="cw-key" data-key="M">M</button><button type="button" class="cw-key wide" data-key="back" aria-label="Slett">&#9003;</button></div>
+          </div>
+        </div>
+
+        <aside class="cw-clues" id="cw-clues-sheet" aria-label="Ledetråder">
+          <button type="button" class="cw-btn cw-clues-close" data-act="reset-no">Lukk</button>
+          <h2>Vannrett</h2>
+          <ol id="cw-list-across"></ol>
+          <h2>Loddrett</h2>
+          <ol id="cw-list-down"></ol>
+        </aside>
+      </div>
+
+      <div class="cw-solved" id="cw-solved" role="status" hidden>
+        Gratulerer! Kryssordet er løst.
+        <button type="button" class="cw-btn" data-act="solved-close">OK</button>
+      </div>
+    </div>
+    <script src="./data/crossword.js?v=20261230"></script>
+  </body>
+</html>

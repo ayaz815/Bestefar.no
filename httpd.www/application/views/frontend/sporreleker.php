@@ -119,13 +119,14 @@ $type_icons = array(
 								</span>
 								<?php } ?>
 								<!-- Start Quiz on desktop/laptop too, not just the mobile popup -
-								     same ?show=<id> player loading. Kryssord has no player here yet. -->
+								     same ?show=<id> player loading. Kryssord: its own player (30 Dec 2026). -->
 								<?php
 									$player_urls = array(
 										'AudioQuiz'    => 'https://bestefar.no/bestefar-audio/index.html?screen=1&show=%s&autostart=1',
 										'VanligQuiz'   => 'https://bestefar.no/bestefar-plain/index.html?show=%s',
 										'BildeQuiz'    => 'https://bestefar.no/bestefar-image/index.html?show=%s',
 										'BilderMusikk' => 'https://bestefar.no/bestefar-imagemusic/index.html?show=%s',
+										'Kryssord'     => 'https://bestefar.no/bestefar-crossword/index.html?id=%s',
 									);
 								?>
 								<?php if(isset($player_urls[$quiz['quiz_type']])){ ?>
