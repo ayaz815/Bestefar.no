@@ -88,8 +88,9 @@ async function catalogRows(browser) {
     for (const s of (await (await fetch(`${API}/${list}`)).json()).shows) tiers[s.id || s._id] = s.accessTier || "restricted";
   }
   const TYPE = { AudioQuiz: "audio", VanligQuiz: "plain", BildeQuiz: "image", BilderMusikk: "imagemusic" };
-  // Client 19 Dec 2026: Kryssord and BilderMusikk are held back, the list has no rows of them.
-  const noHeldBack = (rows) => assert.deepStrictEqual(rows.filter((r) => ["Kryssord", "BilderMusikk"].includes(r.category)), [], "no held-back categories");
+  // Client 19 Dec 2026: Kryssord and BilderMusikk were held back; 28 Dec BilderMusikk came back
+  // (PC list), 30 Dec Kryssord (its own player). The list shows only these categories.
+  const noHeldBack = (rows) => assert.deepStrictEqual(rows.filter((r) => !["AudioQuiz", "VanligQuiz", "BildeQuiz", "BilderMusikk", "Kryssord"].includes(r.category)), [], "only the list's categories");
 
   const stamp = Date.now().toString(36);
   const PASSWORD = "E2e-test-1234";
@@ -194,7 +195,9 @@ async function catalogRows(browser) {
       assert.doesNotMatch(form.html, /2 quizer i 3 dager|kr 150\)/, "the old plan is gone");
       assert.strictEqual([...form.html.matchAll(/<select class="form-control" name="shows\[\]"/g)].length, 3, "3 pickers");
       const values = [...new Set([...form.html.matchAll(/<option value="([a-z]+:[^"]+)"/g)].map((m) => m[1]))];
-      assert.deepStrictEqual([...new Set(values.map((v) => v.split(":")[0]))].sort(), ["audio", "image", "plain"], "only AudioQuiz, VanligQuiz, BildeQuiz to pick");
+      // 28 Dec 2026: BilderMusikk is on the list, so it can be ordered too; Kryssord (on the list
+      // since 30 Dec) never: no access rule for crosswords, they are open to everyone.
+      assert.deepStrictEqual([...new Set(values.map((v) => v.split(":")[0]))].sort(), ["audio", "image", "imagemusic", "plain"], "AudioQuiz, VanligQuiz, BildeQuiz, BilderMusikk to pick (no Kryssord)");
       const pick = ["audio", "plain", "image"].map((t) => values.find((v) => v.startsWith(t + ":")));
       const mailFrom = captureSize();
       const logBefore = readLog().length;
