@@ -164,7 +164,7 @@ test("arrows: across the direction they first turn it (where a word goes that wa
   assert.ok(g.word().cells.some(([rr, cc]) => rr === g.r && cc === g.c));
 });
 
-test("Tab / Shift+Tab: every clue in order and round again; lands on the first empty square of the word", () => {
+test("Tab / Shift+Tab: every clue in order and round again; lands on the word's first square (write the whole word)", () => {
   const g = gameOf(FIX[6]);
   const n = g.p.words.length;
   const seen = [];
@@ -179,7 +179,9 @@ test("Tab / Shift+Tab: every clue in order and round again; lands on the first e
   const w = g.p.words[3];
   typeWord(g, w, w.word.slice(0, 2));
   g.goWord(3);
-  assert.deepStrictEqual([g.r, g.c], w.cells[2], "first empty square");
+  assert.deepStrictEqual([g.r, g.c], w.cells[0], "the first square, also when some letters are there");
+  for (const ch of w.word) g.type(ch); // the whole word typed from there
+  assert.strictEqual(w.cells.map(([r, c]) => g.entries[r][c]).join(""), w.word, "REGRESSION (found in the browser): ENGEL came out EENGL");
 });
 
 test("Sjekk: right letters marked and locked (cannot be erased by mistake), wrong ones red until changed", () => {
@@ -387,6 +389,15 @@ test("REGRESSION (old bug): a failed ?id= load showed whatever old preview was i
   assert.ok(!/localStorage\.getItem\(["']im_crossword_json/.test(js) && !/im_crossword_json/.test(js));
 });
 
+test("API address: always api.bestefar.no on the real site; only a localhost test server may point ?api= at a local backend", () => {
+  assert.strictEqual(P.apiBase("bestefar.no", "?api=http://localhost:8000/api/crossword/"), P.API);
+  assert.strictEqual(P.apiBase("evil.example", "?api=http://localhost:8000/api/crossword/"), P.API);
+  assert.strictEqual(P.apiBase("localhost", "?api=http://localhost:8000/api/crossword"), "http://localhost:8000/api/crossword/");
+  assert.strictEqual(P.apiBase("localhost", "?api=https://evil.example/api/"), P.API, "a local page cannot be sent to another site");
+  assert.strictEqual(P.apiBase("127.0.0.1", ""), P.API);
+  assert.match(js, /win\.open\(api \+ "pdf\/" \+ encodeURIComponent\(game\.p\.id\)/);
+});
+
 test("square size: fills the space, 18-64 px; 'Større' gives at least 44 px (finger size) on small screens", () => {
   assert.strictEqual(P.cellSize(390, 400, 15, 15, false), 26);
   assert.strictEqual(P.cellSize(390, 400, 15, 15, true), 44);
@@ -407,10 +418,11 @@ test("page: own keyboard with Æ Ø Å and all letters, Sjekk/Hjelp, Storskjerm 
   for (const a of new Set(acts)) assert.ok(js.includes(`"${a}": function`) || js.includes(`${a}: function`), `action ${a} in crossword.js`);
   assert.match(html, /<script src="\.\/data\/crossword\.js\?v=\d{8}"><\/script>/);
   assert.strictEqual(P.CATALOG_URL, "/home/sporreleker");
-  assert.match(js, /win\.open\(API \+ "pdf\/" \+ encodeURIComponent\(game\.p\.id\)/);
 });
 
-test("page: no timer (elderly players), the keyboard only on touch screens, colour plus a sign for right/wrong/shown", () => {
+test("page: no timer (elderly players), the keyboard only on touch screens, colour plus a sign for right/wrong/shown; letters never machine-translated", () => {
+  assert.match(html, /id="cw-grid"[^>]*translate="no"/);
+  assert.match(html, /id="cw-keys"[^>]*translate="no"/);
   assert.ok(!/setInterval|timer|tidtaker/i.test(js));
   assert.match(html, /\.touch \.cw-keys \{ display: block; \}/);
   assert.match(html, /\.cw-wrong::after/);

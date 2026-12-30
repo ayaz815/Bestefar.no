@@ -181,17 +181,15 @@
     if (this.wordAt(this.r, this.c, dir)) this.dir = dir;
   };
 
+  // A clue chosen (Tab, a tap on the clue): the cursor goes to the word's FIRST square, so the
+  // whole word can be written as on paper (letters already there are just written again).
+  // (Jumping to the first empty square, as some apps do, made "ENGEL" come out "EENGL".)
   Game.prototype.goWord = function (i) {
     var w = this.p.words[i];
     if (!w) return;
     this.dir = w.direction;
-    var self = this;
-    var free = w.cells.filter(function (rc) {
-      return !self.entries[rc[0]][rc[1]];
-    })[0];
-    var at = free || w.cells[0];
-    this.r = at[0];
-    this.c = at[1];
+    this.r = w.cells[0][0];
+    this.c = w.cells[0][1];
   };
   // Tab / Shift+Tab: next / previous clue (round).
   Game.prototype.nextWord = function (step) {
@@ -435,13 +433,21 @@
     }
   }
 
+  // The API address. Only on a local test server (localhost) may ?api=http://localhost:<port>/...
+  // point at a local test backend; on bestefar.no it is always api.bestefar.no.
+  function apiBase(hostname, search) {
+    if (!/^(localhost|127\.0\.0\.1)$/.test(hostname || "")) return API;
+    var a = new URLSearchParams(search || "").get("api") || "";
+    return /^http:\/\/(localhost|127\.0\.0\.1):\d+\/[\w\/-]*$/.test(a) ? a.replace(/\/?$/, "/") : API;
+  }
+
   // -> Promise of the crossword data. Never falls back to another crossword.
   function loadCrossword(opts) {
     var preview = readPreview(opts.hash);
     if (preview) return Promise.resolve(preview);
     var id = new URLSearchParams(opts.search || "").get("id") || "";
     if (!/^[a-f0-9]{24}$/i.test(id)) return Promise.reject({ code: "noid" });
-    return opts.fetch(API + "play/" + encodeURIComponent(id)).then(
+    return opts.fetch((opts.api || API) + "play/" + encodeURIComponent(id)).then(
       function (res) {
         if (res.status === 404) throw { code: "notfound" };
         if (!res.ok) throw { code: "network" };
@@ -476,6 +482,7 @@
     var cellEls = [];
     var clueEls = [];
     var storage = win.localStorage;
+    var api = apiBase(win.location.hostname, win.location.search);
     var touch = !!(win.matchMedia && win.matchMedia("(hover: none) and (pointer: coarse)").matches);
     app.classList.toggle("touch", touch);
     $("cw-clues-sheet").hidden = touch;
@@ -595,13 +602,18 @@
       if (cur && clueEls[cur.index] && clueEls[cur.index].scrollIntoView && !touch) clueEls[cur.index].scrollIntoView({ block: "nearest" });
     }
 
+    // "Gratulerer" only at the moment the crossword becomes solved (not again on every button
+    // press afterwards: found in the browser 30 Dec 2026).
+    var wasSolved = false;
     function changed() {
       paint();
       game.save(storage);
-      if (!bigScreen && game.solved()) {
+      var now = game.solved();
+      if (!bigScreen && now && !wasSolved) {
         $("cw-solved").hidden = false;
         say("Gratulerer! Kryssordet er løst.");
       }
+      wasSolved = now;
     }
 
     // the clue list is a column on a PC; on phones/iPads a sheet opened with "Ledetråder"
@@ -677,7 +689,9 @@
         $("cw-solved").hidden = true;
         say("Kryssordet er tømt.");
       },
-      "reset-no": function () {},
+      "reset-no": function () {
+        return "nochange";
+      },
       big: function () {
         setBig(true);
         return "nochange";
@@ -700,7 +714,7 @@
         game.shown = 0;
       },
       print: function () {
-        win.open(API + "pdf/" + encodeURIComponent(game.p.id), "_blank", "noopener");
+        win.open(api + "pdf/" + encodeURIComponent(game.p.id), "_blank", "noopener");
         return "nochange";
       },
       back: function () {
@@ -758,11 +772,13 @@
         game.goWord(+t.getAttribute("data-i"));
         return paint();
       }
+      // an action returns "keep" (a menu stays open, nothing changed), "nochange" (menus close,
+      // nothing changed) or nothing (menus close, the game changed)
       var act = actions[t.getAttribute("data-act")];
       if (!act) return;
       var out = act();
       if (out !== "keep") closeMenus();
-      if (out !== "nochange") changed();
+      if (out === undefined) changed();
     });
 
     doc.addEventListener("keydown", function (ev) {
@@ -796,7 +812,7 @@
       fit();
     });
 
-    loadCrossword({ hash: win.location.hash, search: win.location.search, fetch: win.fetch.bind(win) }).then(
+    loadCrossword({ hash: win.location.hash, search: win.location.search, fetch: win.fetch.bind(win), api: api }).then(
       function (data) {
         var puzzle = makePuzzle(data);
         if (!puzzle.words.length) {
@@ -805,6 +821,7 @@
         }
         game = new Game(puzzle);
         game.restore(storage);
+        wasSolved = game.solved();
         app.classList.add("ready");
         build();
         paint();
@@ -823,6 +840,7 @@
     encodePreview: encodePreview,
     readPreview: readPreview,
     loadCrossword: loadCrossword,
+    apiBase: apiBase,
     cellSize: cellSize,
     hash: hash,
     start: start,
